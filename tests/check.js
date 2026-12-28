@@ -1,13 +1,19 @@
 // Run: node tests/check.js [manual.txt]
 // Checks the content and the scoring logic. Given text extracted from the PDF, also checks every quote.
 const assert = require('assert'), fs = require('fs');
-const { rules } = require('../content/rules.js'), C = require('../content/course.js'), E = require('../app/engine.js');
+const { rules } = require('../content/rules.js'), C = require('../content/course.js'), E = require('../app/engine.js'), cases = require('../content/cases.js');
 const ids = new Set(rules.map(r => r.id));
 assert.equal(ids.size, rules.length, 'duplicate rule id');
 const lessons = C.units.flatMap(u => u.lessons), qs = [...lessons.flatMap(l => l.questions), ...C.refs];
 assert.equal(new Set([...qs, ...lessons].map(q => q.id)).size, qs.length + lessons.length, 'duplicate question or lesson id');
 const refsIn = s => [...s.matchAll(/\[\[(\w+)\]\]/g)].forEach(m => assert(ids.has(m[1]), 'unknown rule ' + m[1]));
-refsIn(JSON.stringify([C, rules]));
+refsIn(JSON.stringify([C, rules, cases]));
+const flat = t => t.replace(/[“”"<>]/g, '').replace(/’/g, "'").toLowerCase(), book = rules.map(r => flat(r.quotes.map(q => q.text).join(' | '))).join(' | ');
+assert.equal(new Set(cases.map(c => c.id)).size, cases.length, 'duplicate situation id');
+for (const c of cases) {
+  assert(rules.find(r => r.id === c.rule).quotes[c.q], c.id + ' quote');
+  for (const t of [c.say, c.only, c.back || '']) for (const m of t.matchAll(/"([^"]+)"/g)) assert(book.includes(flat(m[1].replace(/\.$/, ''))), c.id + ' is not a quote: ' + m[1]);
+}
 lessons.forEach(l => l.rules.forEach(r => assert(ids.has(r), l.id + ' ' + r)));
 const opts = (o, id) => { assert(o.length >= 2 && new Set(o).size === o.length, 'bad options ' + id); };
 for (const q of qs) {
@@ -49,6 +55,15 @@ assert.equal(E.ruleOfDay(k, rules, now).id, 'SG10');
 assert.equal(E.learnRule(k, 'SG10', 5, 6, now), 1); assert.equal(E.learnRule(k, 'SG10', 6, 6, now), 1, 'once a day');
 assert.notEqual(E.ruleOfDay(k, rules, now).id, 'SG10');
 assert.equal(E.learnRule(k, 'SG10', 1, 6, now + DAY), 1); assert.equal(E.learnRule(k, 'SG10', 6, 6, now + DAY), 2);
+
+const who = q => E.findCases(cases, q)[0].id;
+assert.equal(who('they pinned us'), 'pinned'); assert.equal(who('we disconnected').slice(0, 2), 'dc'); assert.equal(who('DC').slice(0, 2), 'dc');
+assert.equal(E.findCases(cases, 'zzz').length, 0);
+
+const one = Object.assign(E.blank(), { xp: 50, days: { d1: 5 }, done: { a: 60 }, known: { SG10: { level: 2, day: 'x' } }, miss: { q: { box: 0, due: 1 } }, at: 1 });
+const two = Object.assign(E.blank(), { xp: 30, days: { d2: 9 }, done: { a: 90 }, known: { SG10: { level: 1, day: 'y' } }, at: 2 }), both = E.merge(one, two);
+assert.deepEqual([both.xp, both.days, both.done.a, both.known.SG10.level, both.miss], [50, { d1: 5, d2: 9 }, 90, 2, {}]);
+assert.deepEqual(E.merge(one, two), E.merge(two, one)); assert.equal(E.merge(one, Object.assign(E.blank(), { reset: 9 })).xp, 0, 'a reset is not undone by another device');
 
 const at = d => new Date(d + 'T12:00').getTime(), man = { version: '2.2', schedule: [{ version: '3.0', release: '2027-01-28' }, { version: '4.0', release: '2027-03-25' }] };
 assert.equal(E.overdue(man, at('2027-01-28')), null); assert.equal(E.overdue(man, at('2027-01-29')).version, '3.0');

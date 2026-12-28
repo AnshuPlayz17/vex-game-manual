@@ -14,6 +14,12 @@ var ART = (function () {
       + `<rect x="21" y="25" width="22" height="22" rx="5" fill="${R}"/><rect x="53" y="49" width="22" height="22" rx="5" fill="${B}"/>` + [30, 48, 66].map(n => `<circle cx="${n}" cy="${96 - n}" r="5" fill="${Y}"/>`).join(''),
     contact: bot(24, 68, R) + bot(72, 68, B) + line('M48 44V32M38 47l-7-9M58 47l7-9'),
     load: line('M12 84h72V12') + line('M38 84L84 38', R, 'stroke-dasharray="7 8"') + `<path d="M50 22l16-12 22 30-16 12z" fill="${G}" opacity=".6"/>` + pin(67, 31, Y, B, -36) + bot(32, 72, R),
+    score: goal(30, 80) + pin(30, 70, Y, R) + pin(30, 34, B, R) + line('M58 26h26M58 48h18M58 70h22'),
+    start: line('M14 14h68v68H14z', G) + line('M48 14v68M14 48h68', G) + bot(32, 74, R) + bot(66, 38, B),
+    bot: `<rect x="16" y="44" width="64" height="30" rx="8" fill="${R}"/><circle cx="30" cy="78" r="10" fill="currentColor"/><circle cx="66" cy="78" r="10" fill="currentColor"/><rect x="42" y="12" width="12" height="34" rx="4" fill="currentColor"/><rect x="28" y="52" width="24" height="13" rx="3" fill="${Y}"/>`,
+    bracket: line('M12 16h22v26H12M12 58h22v26H12M34 29h18v42H34M52 50h12') + `<circle cx="76" cy="50" r="11" fill="${Y}"/>`,
+    skills: `<circle cx="48" cy="52" r="34" fill="${G}" opacity=".35"/>` + line('M48 52V32M48 52l12 8M48 18v-8M40 9h16') + `<circle cx="48" cy="52" r="5" fill="${R}"/>`,
+    link: bot(30, 78, B) + line('M24 32a10 10 0 0 1 12 0M17 22a22 22 0 0 1 26 0') + `<rect x="58" y="54" width="28" height="22" rx="7" fill="currentColor"/>` + line('M62 26l20 20M82 26L62 46', R),
     ref: `<clipPath id="shirt"><path d="M34 16L10 30l9 18 9-4v40h40V44l9 4 9-18-24-14q-14 12-28 0z"/></clipPath><g clip-path="url(#shirt)"><path d="M8 8h80v80H8z" fill="#fff"/><path d="M12 8h7v80h-7zM26 8h7v80h-7zM40 8h7v80h-7zM54 8h7v80h-7zM68 8h7v80h-7zM82 8h7v80h-7z" fill="#17181a"/></g>`
       + line('M34 16L10 30l9 18 9-4v40h40V44l9 4 9-18-24-14q-14 12-28 0z') + `<circle cx="50" cy="60" r="9" fill="${Y}" stroke="#17181a" stroke-width="3"/><path d="M50 51h17v7h-9" fill="${Y}" stroke="#17181a" stroke-width="3" stroke-linejoin="round"/>`
   };

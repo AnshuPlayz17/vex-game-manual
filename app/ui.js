@@ -1,5 +1,5 @@
 (function () {
-  const E = Engine, { manual, rules } = RULES, { units, refs } = COURSE;
+  const E = Engine, { manual, rules } = RULES, { units, refs } = COURSE, cases = CASES;
   const $ = s => document.querySelector(s);
   const view = $('#view'), top = $('#top'), tabs = $('#tabs');
   const ruleBy = Object.fromEntries(rules.map(r => [r.id, r]));
@@ -10,7 +10,13 @@
   const KEY = 'cite-it';
   let state = E.blank();
   try { state = Object.assign(state, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (_) {}
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {} };
+  const write = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {} };
+  let later = 0, saved = '';
+  const save = () => { state.at = Date.now(); write(); if (Account.user()) { clearTimeout(later); later = setTimeout(push, 1500); } };
+  // Saves to the account. Without a connection it stays on this device and goes up next time.
+  const push = () => Account.sync().then(() => { saved = Account.user() ? 'Saved to your account' : ''; }, () => { saved = 'Saved on this device. It goes to your account when you\'re back online.'; })
+    .then(() => { const n = $('#saved'); if (n) n.textContent = saved; });
+  Account.start({ get: () => state, set: s => { state = s; write(); } });
   const now = () => Date.now();
   const level = id => (state.known[id] || { level: 0 }).level;
   const dueIds = () => E.due(state, now()).filter(id => qBy[id]);
@@ -31,19 +37,19 @@
     rules: '<path d="M8 6h12M8 12h12M8 18h12M3.500 6h.01M3.500 12h.01M3.500 18h.01"/>',
     check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', next: '<path d="M9 5l7 7-7 7"/>', back: '<path d="M15 5l-7 7 7 7"/>',
     flag: '<path d="M6 21V4h12l-3 4.500L18 13H6"/>', flame: '<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2.500 1.500-4 2.500-5 .5 1.500 1.500 2 2 2C11 8 10.500 5.500 12 3z"/>',
-    clock: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.500 2M9.500 2.500h5"/>', redo: '<path d="M4 12a8 8 0 1 0 2.500-5.800M6 2.500v4h4"/>', search: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>', dice: '<path d="M4 7h4l8 10h4M4 17h4l2.500-3M13.500 10L16 7h4M18 4.500L20.500 7 18 9.500M18 14.500l2.500 2.500-2.500 2.500"/>'
+    clock: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.500 2M9.500 2.500h5"/>', redo: '<path d="M4 12a8 8 0 1 0 2.500-5.800M6 2.500v4h4"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20c.8-4 3.800-6 7.500-6s6.700 2 7.500 6"/>', search: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>', dice: '<path d="M4 7h4l8 10h4M4 17h4l2.500-3M13.500 10L16 7h4M18 4.500L20.500 7 18 9.500M18 14.500l2.500 2.500-2.500 2.500"/>'
   };
   const icon = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
   const bars = id => { const n = level(id); return `<span class="bars" role="img" aria-label="${n} of 3 days">${[1, 2, 3].map(i => `<i${i <= n ? ' class="on"' : ''}></i>`).join('')}</span>`; };
 
   /* ---------- frame ---------- */
-  const TABS = [['learn', 'Learn'], ['drills', 'Drills'], ['refs', 'Ref talk'], ['rules', 'Rules']];
+  const TABS = [['learn', 'Learn'], ['drills', 'Drills'], ['refs', 'Ref talk'], ['rules', 'Look up']];
   function chrome(name) {
     document.body.classList.toggle('playing', name === 'play');
     top.hidden = tabs.hidden = name === 'play';
     if (name === 'play') return;
     const s = E.streak(state, now()), n = dueIds().length, brand = '<a class="brand" href="#learn"><i class="stripes"></i>Cite It</a>';
-    top.innerHTML = `${brand}<span class="stat${s ? ' lit' : ''}">${icon('flame')}<b>${s}</b><span class="sr"> day streak</span></span><span class="stat"><b>${state.xp}</b> XP</span>`;
+    top.innerHTML = `${brand}<span class="stat${s ? ' lit' : ''}">${icon('flame')}<b>${s}</b><span class="sr"> day streak</span></span><span class="stat"><b>${state.xp}</b> XP</span><a class="me" href="#account" aria-label="${Account.user() ? 'Your account' : 'Log in'}"${name === 'account' ? ' aria-current="page"' : ''}>${icon('user')}</a>`;
     tabs.innerHTML = brand + TABS.map(([k, t]) =>
       `<a href="#${k}"${k === name ? ' aria-current="page"' : ''}>${icon(k)}<span>${t}</span>${k === 'drills' && n ? `<em>${n}<span class="sr"> to review</span></em>` : ''}</a>`).join('');
   }
@@ -81,7 +87,7 @@
       }).join('')}</div>${versionNote()}`;
   }
 
-  const GROUPS = [['SG', 'Game rules'], ['GG', 'General rules'], ['SC', 'Scoring'], ['T', 'Refs and appeals'], ['AppC', 'Violations']];
+  const GROUPS = [['SG', 'Game rules'], ['GG', 'General rules'], ['SC', 'Scoring'], ['T', 'Refs and appeals'], ['AppC', 'Violations'], ['S', 'Safety'], ['G', 'Conduct'], ['R', 'Robot rules'], ['RSC', 'Robot Skills']];
   const grouped = draw => GROUPS.map(([f, t]) => {
     const list = rules.filter(r => E.family(r.id) === f).sort((a, b) => a.id.slice(f.length) - b.id.slice(f.length));
     return `<section><h2 class="group">${t}</h2>${draw(list)}</section>`;
@@ -106,16 +112,53 @@
       <h2>Before you say anything</h2><p>${rich(t.lead)}</p><ol class="steps">${t.how.map(x => `<li><span>${rich(x)}</span></li>`).join('')}</ol>`;
   }
 
+  // Kept so Back returns to the same search.
+  let asked = '', every = false;
+  const num = r => `<span class="num">${r.label ? 'App. C' : r.id}</span>`;
   function rulesPage() {
-    view.innerHTML = `<h1>Rules</h1><label class="search">${icon('search')}<span class="sr">Search rules</span><input id="find" type="search" placeholder="Number or word, like pinning" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-      <div id="hits" aria-live="polite"></div>${versionNote()}`;
-    const list = rs => `<ul class="list">${rs.map(r => row('#rule-' + r.id, `<span class="num">${r.label ? 'App. C' : r.id}</span>`, esc(r.title), r.changed ? `Changed in ${esc(r.changed)}` : '')).join('')}</ul>`;
+    view.innerHTML = `<h1>Look up</h1><p class="lead">Find the rule and the line to say.</p><label class="search">${icon('search')}<span class="sr">Search situations and rules</span><input id="find" type="search" placeholder="What happened? Like: pinned us" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <div class="seg" role="group" aria-label="Show"><button data-all="">Situations</button><button data-all="1">All rules</button></div>
+      <div id="hits" aria-live="polite"></div>
+      <p class="note">During a Match, the manual lets you have a phone in the Alliance Station only in airplane mode. See ${rich('[[GG1]]')}.</p>${versionNote()}`;
+    const ruleList = rs => `<ul class="list">${rs.map(r => row('#rule-' + r.id, num(r), esc(r.title), r.changed ? `Changed in ${esc(r.changed)}` : '')).join('')}</ul>`;
+    const caseList = cs => `<ul class="list">${cs.map(c => row('#case-' + c.id, num(ruleBy[c.rule]), esc(c.title))).join('')}</ul>`;
+    const part = (t, body) => `<section><h2 class="group">${t}</h2>${body}</section>`;
+    const input = $('#find'), seg = view.querySelectorAll('.seg button');
     const draw = () => {
-      const q = $('#find').value, hits = E.search(rules, q);
-      $('#hits').innerHTML = !q.trim() ? grouped(list) : hits.length ? list(hits)
-        : `<div class="empty"><b>No match for "${esc(q)}"</b><p>Try a rule number or one plain word, or look in the <a href="${manual.url}">full manual</a>.</p></div>`;
+      asked = input.value;
+      view.querySelector('.seg').hidden = !!asked.trim();
+      seg.forEach(b => b.setAttribute('aria-pressed', !!b.dataset.all === every));
+      if (!asked.trim()) { $('#hits').innerHTML = every ? grouped(ruleList) : [...new Set(cases.map(c => c.group))].map(g => part(g, caseList(cases.filter(c => c.group === g)))).join(''); return; }
+      const cs = E.findCases(cases, asked), rs = E.search(rules, asked), found = [cs.length && part('Situations', caseList(cs)), rs.length && part('Rules', ruleList(rs))].filter(Boolean);
+      if (/^\W*[a-z]{1,3}\d/i.test(asked)) found.reverse();
+      $('#hits').innerHTML = found.join('') || `<div class="empty"><b>No match for "${esc(asked)}"</b><p>Try a rule number or one plain word, or look in the <a href="${manual.url}">full manual</a>.</p></div>`;
     };
-    $('#find').oninput = draw; draw();
+    seg.forEach(b => b.onclick = () => { every = !!b.dataset.all; draw(); });
+    input.value = asked; input.oninput = draw; draw();
+  }
+
+  // One situation: the line to say, the quote behind it, and when it holds up.
+  function casePage(id) {
+    const c = cases.find(x => x.id === id);
+    if (!c) return location.replace('#rules');
+    const r = ruleBy[c.rule];
+    view.innerHTML = `<a class="back" href="#rules">${icon('back')}Look up</a><h1>${esc(c.title)}</h1>
+      <h2 class="group">Say this</h2><p class="line">${rich(c.say)}</p>
+      <div class="pair"><a class="btn" href="#show-${r.id}-${c.q}">Show the ref</a><a class="btn alt" href="#rule-${r.id}">Full rule</a></div>
+      <h2 class="group">Only if</h2><p>${rich(c.only)}</p>
+      ${c.they ? `<h2 class="group">If they push back</h2><div class="talk"><div class="say ref"><i class="stripes"></i><span class="sr">Ref: </span><p>${rich(c.they)}</p></div><div class="say you"><span class="sr">You: </span><p>${rich(c.back)}</p></div></div>` : ''}
+      <h2 class="group">The rule</h2>${quote(r, r.quotes[c.q], true)}`;
+  }
+
+  // Large type to hold up to a ref.
+  function showPage(arg) {
+    const [id, n] = arg.split('-'), r = ruleBy[id], q = r && r.quotes[+n || 0];
+    if (!q) return location.replace('#rules');
+    chrome('play');
+    view.innerHTML = `<div class="session show"><div class="bar"><a class="quit" href="#rule-${id}" aria-label="Close">${icon('x')}</a></div><div id="q"><p class="huge">${label(id)}</p><p class="ask">${esc(r.title)}</p>
+      <blockquote><p>${esc(q.text)}</p></blockquote><p class="where"><b>Page ${esc(q.page)}</b>${q.part ? ', ' + esc(q.part) : ''}<br>Game Manual ${manual.version}, ${manual.date}</p></div>
+      <div class="foot"><a class="btn alt" href="${manual.url}">Open the official manual</a></div></div>`;
+    view.querySelector('.quit').onclick = e => { if (came) { e.preventDefault(); history.back(); } };
   }
 
   /* ---------- one rule ---------- */
@@ -129,7 +172,7 @@
     view.innerHTML = `<a class="back" href="#rules">${icon('back')}Rules</a>
       <p class="huge">${label(r.id)}</p><h1>${esc(r.title)}</h1><p class="lead">${rich(r.plain)}</p>
       ${quote(r, first, true)}
-      <a class="btn" href="#drill-${r.id}">Drill this rule</a>
+      <div class="pair"><a class="btn" href="#show-${r.id}-0">Show the ref</a><a class="btn alt" href="#drill-${r.id}">Drill it</a></div>
       ${changed(r)}
       ${r.legal ? `<h2>What it doesn't ban</h2><ul class="ticks">${r.legal.map(x => `<li>${icon('check')}<span>${rich(x)}</span></li>`).join('')}</ul>` : ''}
       ${r.penalty ? `<h2>What it costs</h2><p>${rich(r.penalty)}</p>` : ''}
@@ -138,8 +181,59 @@
       <p class="note"><a href="${manual.url}">Read the full rule in the manual</a></p>`;
   }
 
+  /* ---------- account and data ---------- */
+  let mode = 'in';
+  function accountPage(note) {
+    const u = Account.user(), off = !Account.on, up = mode === 'up';
+    view.innerHTML = (u ? `<h1>Your account</h1><p class="lead">${esc(u.email)}</p><p class="note" id="saved" role="status">${esc(saved || 'Your progress saves to this account.')}</p><button class="btn alt" id="out">Log out</button>`
+      : `<h1>${up ? 'Create an account' : 'Log in'}</h1><p class="lead">Keep your progress on every device. You can use the app without an account.</p>
+        ${off ? '<div class="notice"><b>Login isn\'t set up yet</b><p>Your progress is saved on this device for now. The setup steps are in the project\'s README.</p></div>' : ''}
+        <form class="form"><fieldset${off ? ' disabled' : ''}>
+          <label>Email<input name="email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" required></label>
+          <label>Password<input name="password" type="password" autocomplete="${up ? 'new-password' : 'current-password'}" ${up ? 'minlength="8" ' : ''}required>${up ? '<small>At least 8 characters</small>' : ''}</label>
+          <p class="msg" role="alert"></p>
+          <button class="btn">${up ? 'Create account' : 'Log in'}</button>
+          ${off ? '' : `<button class="btn quiet" type="button" id="swap">${up ? 'I already have an account' : 'Create an account'}</button>`}
+          ${up || off ? '' : '<button class="btn quiet" type="button" id="forgot">Forgot password</button>'}</fieldset></form>`)
+      + `<h2>Your progress</h2><dl class="facts"><div><dt>XP</dt><dd>${+state.xp || 0}</dd></div><div><dt>Lessons</dt><dd>${lessons.filter(l => l.id in state.done).length}/${lessons.length}</dd></div><div><dt>Rules known</dt><dd>${rules.filter(r => level(r.id) === 3).length}/${rules.length}</dd></div></dl>
+      <button class="btn danger" id="reset">Reset all progress</button><p class="note done" role="status">${note || ''}</p>${u ? '<button class="btn quiet" id="remove">Delete account</button>' : ''}`;
+
+    $('#reset').onclick = async () => {
+      if (!await confirmIt('Reset all progress?', `This erases your XP, streak, lessons and known rules${u ? ' on every device' : ''}. You can't undo it.`, 'Reset', 'Keep my progress')) return;
+      state = Object.assign(E.blank(), { reset: now() }); save(); chrome('account'); accountPage('Progress reset.');
+    };
+    if (u) {
+      $('#out').onclick = async () => {
+        $('#out').disabled = true;
+        try { await Account.sync(); } catch (_) {
+          if (!await confirmIt('Log out without saving?', 'Your latest progress couldn\'t reach your account. Logging out removes it from this device.', 'Log out', 'Stay logged in')) { $('#out').disabled = false; return; }
+        }
+        clearDevice(); chrome('account'); accountPage('You\'re logged out. Your progress is in your account.');
+      };
+      $('#remove').onclick = async () => {
+        if (!await confirmIt('Delete your account?', 'This erases your login and all saved progress. You can\'t undo it.', 'Delete', 'Keep my account')) return;
+        try { await Account.remove(); clearDevice(); chrome('account'); accountPage('Account deleted.'); } catch (e) { view.querySelector('.done').textContent = e.message; }
+      };
+      return;
+    }
+    if (off) return;
+    const form = view.querySelector('form'), msg = form.querySelector('.msg'), field = form.querySelector('fieldset');
+    const send = async job => {
+      msg.textContent = ''; field.disabled = true;
+      try { await job(); } catch (e) { msg.textContent = e.message; } finally { field.disabled = false; }
+    };
+    form.onsubmit = e => {
+      e.preventDefault();
+      const email = form.email.value.trim(), password = form.password.value;
+      send(async () => { await (up ? Account.signUp : Account.logIn)(email, password); saved = ''; if (location.hash === '#account') { chrome('account'); accountPage(); } });
+    };
+    $('#swap').onclick = () => { const email = form.email.value; mode = up ? 'in' : 'up'; accountPage(); view.querySelector('[name=email]').value = email; };
+    if (!up) $('#forgot').onclick = () => { if (form.email.reportValidity()) send(async () => { await Account.forgot(form.email.value.trim()); msg.textContent = 'If that email has an account, a reset link is on its way.'; }); };
+  }
+  function clearDevice() { clearTimeout(later); Account.leave(); state = E.blank(); write(); saved = ''; }
+
   /* ---------- sessions ---------- */
-  let started = false; // true once leaving would lose answers
+  let started = false, came = false; // started: leaving would lose answers. came: Back stays in the app
   const shell = (share, home, body, foot) => `<div class="session"><div class="bar"><a class="quit" href="${home}" aria-label="Close">${icon('x')}</a>
     <div class="meter" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(share * 100)}"><i style="transform:scaleX(${share})"></i></div></div>
     <div id="q">${body}</div><div class="foot" id="foot">${foot || ''}</div></div>`;
@@ -399,31 +493,44 @@
     if (name === 'lesson') lesson(arg);
     else if (name === 'drill') drillRule(arg);
     else if (name === 'speed') speed();
+    else if (name === 'show') showPage(arg);
     else if (name === 'ref') { const q = refs.find(x => x.id === arg); q ? session([q], { lessonId: q.id, home: '#refs' }) : location.replace('#refs'); }
     else if (name === 'play') arg === 'review'
       ? session(dueIds().map(id => qBy[id]).slice(0, 15), { review: true, home: '#drills' })
       : session(E.shuffle(questions).slice(0, 10), { home: '#drills' });
     else {
-      const tab = { rule: 'rules', review: 'drills' }[name] || (TABS.some(t => t[0] === name) ? name : 'learn');
+      const tab = { rule: 'rules', case: 'rules', review: 'drills', account: 'account' }[name] || (TABS.some(t => t[0] === name) ? name : 'learn');
       chrome(tab);
-      if (name === 'rule') rulePage(arg); else ({ learn, drills: drillsPage, refs: refPage, rules: rulesPage })[tab]();
+      if (name === 'rule') rulePage(arg); else if (name === 'case') casePage(arg); else if (tab === 'account') accountPage(); else ({ learn, drills: drillsPage, refs: refPage, rules: rulesPage })[tab]();
       const late = E.overdue(manual, now());
       if (late) view.insertAdjacentHTML('afterbegin', lateNote(late));
     }
     scrollTo(0, 0);
   }
-  addEventListener('hashchange', route);
+  addEventListener('hashchange', () => { came = true; route(); });
 
-  const leave = $('#leave');
-  view.addEventListener('click', e => { if (started && e.target.closest('.quit')) { e.preventDefault(); leave.showModal(); } });
-  $('#stay').onclick = () => leave.close();
-  $('#exit').onclick = () => { leave.close(); location.hash = view.querySelector('.quit').getAttribute('href'); };
+  // Asks before anything that can't be undone. The first button is always the safe one.
+  const box = $('#leave');
+  function confirmIt(title, text, yes, no) {
+    $('#leave-t').textContent = title; box.querySelector('p').textContent = text; $('#stay').textContent = no; $('#exit').textContent = yes;
+    box.returnValue = ''; box.showModal();
+    return new Promise(done => { box.onclose = () => done(box.returnValue === 'yes'); });
+  }
+  $('#stay').onclick = () => box.close(''); $('#exit').onclick = () => box.close('yes');
+  view.addEventListener('click', async e => {
+    const q = started && e.target.closest('.quit');
+    if (!q) return;
+    e.preventDefault();
+    if (await confirmIt('Leave now?', 'You won\'t get XP for this round.', 'Leave', 'Keep going')) location.hash = q.getAttribute('href');
+  });
 
   addEventListener('keydown', e => {
-    if (e.target.matches('input') || e.metaKey || e.ctrlKey || e.altKey || leave.open) return;
+    if (e.target.matches('input') || e.metaKey || e.ctrlKey || e.altKey || box.open) return;
     const b = document.querySelectorAll('.opts .opt:not(:disabled)')[+e.key - 1];
     if (b) b.click();
   });
   route();
+  if (Account.user()) push().then(() => { if (!document.body.classList.contains('playing') && !['#rules', '#account'].includes(location.hash)) route(); });
+  addEventListener('online', () => { if (Account.user()) push(); });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http') && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

@@ -118,7 +118,118 @@ var COURSE = (function () {
           pick('s12', 'AppC', 'What is the difference between Minor and Major?', ['Major means Disqualification', 'Major means points are deducted', 'Minor is never recorded', 'Minor only exists in Skills'], 'That one line is the whole definition.'),
           pick('s13', 'AppC', 'You have three Minors under three different rules. A ref wants to escalate them as "repeats". What helps you?', ['Only repeats of the same rule escalate', 'Minors reset after each Match', 'Three is below the limit of five', 'Minors can never escalate'], 'Appendix C says "of the same rule".'),
           pick('s15', 'AppC', 'Appendix C and the rule itself say different things. Which one wins?', ['The rule itself', 'Appendix C', 'Whichever is stricter', 'Whichever has the higher page number'], 'Appendix C says it "does not supersede any existing rule".'),
-          match('s14', 'GG1', 'GG5', 'T1', 'T3') ] } ] }
+          match('s14', 'GG1', 'GG5', 'T1', 'T3') ] } ] },
+
+      { title: 'Counting points', art: 'score', blurb: 'What is Placed, what is visible, and who gets the points.', lessons: [
+        { id: 'count-1', title: 'Placed and visible', rules: ['SC2', 'SC3'], questions: [
+          pick('ct1', 'SC2', 'A Pin sits only partway into a neutral Goal at the end. Is it Placed?', ['Yes. Partly nested is enough', 'No. It must be all the way in', 'Only if it stands straight up', 'Only if no Robot touches the Goal'], 'The rule says "partially or entirely nested".'),
+          pick('ct2', 'SC2', 'Your Robot is still touching a Pin that is nested in a Goal. Does it count?', ['Yes. Robot contact doesn\'t matter here', 'No. You have to let go', 'Only if you own the Toggle', 'It counts for half'], 'The note under [[SC2]] says Robot contact does not matter for being Placed.'),
+          pick('ct3', 'SC2', 'Two Pins are pushed into the same half of one Cup. What happens to the second Pin?', ['It isn\'t Placed. One Pin Half per Cup half', 'It scores as normal', 'It scores half points', 'It belongs to the other Alliance'], 'Each Goal or Cup half can hold at most one Pin Half.'),
+          pick('ct4', 'SC3', 'A red Pin Half is nested inside the opaque half of a Cup. Does it score?', ['No. It isn\'t visible', 'Yes. It is Placed', 'Yes, but only for blue', 'Only in Autonomous'], 'A half nested in a Goal or in the opaque half of a Cup isn\'t visible.'),
+          gap('ct5', 'SC3', 'A Pin Half is considered ___ unless it is partially or fully nested inside a Goal or the opaque half of a Cup.', ['visible', 'Owned', 'neutral', 'legal'], 'If you can\'t call it visible, it doesn\'t score.'),
+          pick('ct6', 'SC3', 'A yellow Pin Half is visible, but nobody Owns it. Who scores?', ['Nobody', 'Whoever Placed it', 'Both Alliances', 'The Alliance on that side'], 'Yellow halves score only for the Alliance that Owns them. See [[SC5]].') ] },
+        { id: 'count-2', title: 'Autonomous points', rules: ['SC7', 'SC8'], questions: [
+          pick('ct7', 'SC7', 'Autonomous ends 0 to 0. What happens with the Bonus?', ['Each Alliance gets 6 points', 'Nobody gets anything', 'Red gets it', 'It is replayed'], 'Any tie, even zero to zero, gives each Alliance 6.'),
+          pick('ct8', 'SC7', 'Your Robot ends Autonomous in the Midfield. Does that help win the Bonus?', ['No. Midfield finishes count only at the end of the Match', 'Yes, it counts like at the end', 'Yes, if you are alone there', 'Only at Worlds'], 'Scoring based on ending in the Midfield isn\'t checked in Autonomous.'),
+          pick('ct9', 'SC8', 'At a regular event, how many Pin Halves do you need for the Autonomous Win Point?', ['6', '4', '7', '10'], 'It is 6 at most events. Events that qualify straight to Worlds need 7.'),
+          pick('ct10', 'SC8', 'You finished every scoring task, but your partner is touching the wall when Autonomous ends. Win Point?', ['No. Neither Robot can touch the Field Perimeter', 'Yes. Only scoring matters', 'Yes, if you won the Bonus', 'Your Robot gets it, your partner doesn\'t'], 'Task 3 covers both Robots.'),
+          pick('ct11', 'SC8', 'Can both Alliances earn the Autonomous Win Point in the same Match?', ['Yes. It goes to any Alliance that finishes the tasks', 'No. Only the Bonus winner', 'Only in a tie', 'Only in Eliminations'], 'The rule awards it to "any Alliance" that meets the list with no Violations.') ] } ] },
+
+      { title: 'Before the Match', art: 'start', blurb: 'Setting up, getting on the Field, and passing inspection.', lessons: [
+        { id: 'start-1', title: 'Starting position', rules: ['SG1', 'SG5', 'T5'], questions: [
+          call('st1', 'SG1', 'violation', 'Your flywheel is already spinning when the Match is about to start.', 'A Robot must be completely stationary before the start.'),
+          call('st2', 'SG1', 'violation', 'You and your partner both start in the same Quadrant, not touching.', 'You can\'t share a Quadrant with another Robot, even without contact.'),
+          pick('st3', 'SG1', 'You can\'t get into a legal position in time. What does the rule say happens?', ['Robot comes off, with a Minor Violation', 'You are Disqualified', 'The Match waits for you', 'You start 5 seconds late'], 'Violation Note 1 says it isn\'t a Disqualification.'),
+          pick('st4', 'SG5', 'Your partner didn\'t show up. What can happen to their Preload?', ['It may be used as a Match Load', 'It must be removed', 'Your Robot starts with two Pins', 'It goes to the other Alliance'], 'The note under [[SG5]] allows it, following [[SG11]].'),
+          call('st5', 'SG5', 'violation', 'Your Preload leans on your Robot and also touches a Cup on the Field.', 'A Preload can\'t touch other Scoring Objects.'),
+          pick('st6', 'T5', 'A Cup starts half an inch from its marked spot. What should happen?', ['Nothing. It is within 1 inch', 'The ref must center it', 'Your Drive Team can fix it', 'The Match can\'t start'], 'Within tolerance, it shouldn\'t be adjusted.') ] },
+        { id: 'start-2', title: 'Getting on the Field', rules: ['GG3', 'GG10', 'GG11'], questions: [
+          pick('st7', 'GG3', 'The Match starts while your Robot is still beside the Field. Can you put it on?', ['No, not during that Match', 'Yes, in the first 15 seconds', 'Yes, after Autonomous', 'Yes, if your partner agrees'], 'Clause c says it can\'t be placed during that Match.'),
+          pick('st8', 'GG10', 'You are blue. Red places last, then moves a Robot again. What can you do?', ['Reposition your Robots promptly too', 'Nothing', 'Ask for a Disqualification', 'Ask to swap sides'], 'If one Team repositions, the opposing Alliance gets the same chance.'),
+          pick('st9', 'GG10', 'Who has the right to place Robots last?', ['Red', 'Blue', 'The higher seed', 'Whoever arrives second'], 'Red has the right in both Qualifications and Eliminations.'),
+          call('st10', 'GG11', 'violation', 'You unplug your Controller as soon as time runs out, before the all-clear.', 'The cable stays in until the all-clear.'),
+          call('st11', 'GG11', 'legal', 'A field technician helps you unplug and replug your Controller to fix a connection mid-Match.', 'With event staff present and helping, Violation Note 1 says it isn\'t a Violation.'),
+          match('st12', 'GG3', 'GG10', 'GG11', 'SG1') ] },
+        { id: 'start-3', title: 'Inspection', rules: ['R2', 'R3'], questions: [
+          pick('st13', 'R2', 'A Head Referee asks for a spot inspection and you refuse. What happens?', ['Disqualification', 'A warning', 'Nothing. You already passed', 'A Minor Violation'], 'Clause c is direct about this.'),
+          pick('st14', 'R2', 'After your 5th Match, a ref confirms an illegal part. Which Matches are affected?', ['Only that Match', 'All five', 'None', 'The last two'], 'Prior completed Matches won\'t be revisited.'),
+          pick('st15', 'R3', 'Your Robot brushes the sizing tool while being measured. What does that mean?', ['It is outside the permitted size', 'It is fine if it still slides through', 'You get a retry with the parts bent', 'Only height matters'], 'The tool is already slightly oversized, so any contact means too big.'),
+          gap('st16', 'R3', 'Robots must fit within an ___ x 18” x 18” volume.', ['18”', '24”', '20”', '15”'], '18 to start. After the Match begins, [[SG2]] and [[SG3]] take over.') ] } ] },
+
+      { title: 'Robot and safety', art: 'bot', blurb: 'Build limits, broken parts, and how to behave.', lessons: [
+        { id: 'bot-1', title: 'Build limits', rules: ['R10', 'R15', 'R18'], questions: [
+          pick('bt1', 'R10', 'You have eight 11W motors. Can you add one 5.5W motor?', ['No. You are already at 88W', 'Yes, small motors are free', 'Yes, if it is unplugged', 'Yes, on a 3-wire port'], 'Eight times 11 is 88, the limit. Unplugged motors count too.'),
+          pick('bt2', 'R10', 'You use six 11W motors. How many 5.5W motors can you add?', ['4', '2', '6', '8'], '66W used leaves 22W, which is four 5.5W motors.'),
+          call('bt3', 'R15', 'legal', 'You clip a grip onto your Controller. It doesn\'t change the Controller itself.', 'Attachments that help you hold it or press buttons are allowed.'),
+          call('bt4', 'R18', 'violation', 'Your Robot has a small 3D printed logo that does nothing.', '3D printed Robot parts are banned "for any purpose", including decorations.'),
+          pick('bt5', 'R18', 'Which of these is banned on a Robot?', ['A speaker', 'A second Controller', 'A 5.5W motor', 'A license plate'], 'Clause k bans audio devices that create sound.') ] },
+        { id: 'bot-2', title: 'When things break', rules: ['GG8', 'S4', 'R5'], questions: [
+          pick('bt6', 'GG8', 'A wheel falls off your Robot by accident. What is it?', ['A Minor Violation', 'A Major Violation', 'Not a Violation', 'An automatic Disablement'], 'Unintentional parts are Minor. Major should be rare.'),
+          pick('bt7', 'GG8', 'Your broken-off arm is lying in the Midfield at the end. Does your Robot count as there?', ['No. The part is no longer your Robot', 'Yes, any part counts', 'Yes, if it is bigger than a Pin', 'Only if it fell in Autonomous'], 'Detached parts are ignored for contact, location and size.'),
+          call('bt8', 'S4', 'legal', 'Your lift swings over the wall for a second during normal play.', '[[S4]] isn\'t meant to punish mechanisms that cross the wall by accident.'),
+          pick('bt9', 'S4', 'Your Robot tips completely out of the Field. What now?', ['It is disabled for the rest of the Match', 'You lift it back in', 'You lose 10 points', 'The Match is replayed'], 'Completely outside means a Disablement.'),
+          pick('bt10', 'R5', 'After a Match, a Pin is stuck and comes out only when the Robot is powered on. Problem?', ['Yes. It must come out easily without power', 'No, just turn it on', 'Only in Skills', 'Only if the Pin is damaged'], 'Refs need to reset the Field with your Robot off.') ] },
+        { id: 'bot-3', title: 'Safety and conduct', rules: ['S1', 'S5', 'G1', 'G3'], questions: [
+          pick('bt11', 'S1', 'Your Robot cracks a Field Element. What can the Head Referee do?', ['Disable or Disqualify you', 'Only warn you', 'Only take points off', 'Nothing during the Match'], 'It is the Head Referee\'s discretion, and you need a new inspection.'),
+          call('bt12', 'S5', 'violation', 'Your scouter joins the Drive Team at the Field without safety glasses.', 'Every Drive Team Member needs eye protection at the Field.'),
+          pick('bt13', 'G1', 'Does the Head Referee have to give a "final warning" before a Code of Conduct Major?', ['No. It is usual, but not required', 'Yes, always', 'Yes, in writing', 'Only for Students'], 'The note says the Head Referee is not required to give one.'),
+          pick('bt14', 'G3', 'Nothing in the manual mentions your strategy. What does [[G3]] say?', ['It is generally legal', 'It is illegal', 'You need written approval', 'It costs a Minor'], 'If no rule prohibits an action, it is generally legal.'),
+          pick('bt15', 'G3', 'Nothing in the manual mentions your odd Robot part. What does [[G3]] say?', ['It isn\'t allowed', 'It is legal', 'It is legal once per event', 'The other Team decides'], 'Parts work the opposite way from actions. They need a rule that allows them.') ] } ] },
+
+      { title: 'Getting through the event', art: 'bracket', blurb: 'Disqualifications, rankings, picks and Eliminations.', lessons: [
+        { id: 'event-1', title: 'No-shows and Disqualifications', rules: ['GG2', 'GG6'], questions: [
+          pick('ev1', 'GG2', 'Your Robot is broken and can\'t play. How do you avoid a no-show?', ['Bring it to the Alliance Station anyway', 'Tell your partner', 'Send one Drive Team Member alone', 'Leave it in the pit'], 'The Robot has to be there "even if the Robot is not functional".'),
+          pick('ev2', 'GG2', 'What does a no-show get for the Match?', ['Zero points of every kind', 'Half the Win Points', 'The same as their partner', 'A replay'], 'Zero Win Points, Autonomous Win Points, Autonomous Points and Strength of Schedule Points.'),
+          pick('ev3', 'GG6', 'Qualification Match. Your partner is Disqualified and your Alliance won. What do you get?', ['The win and 2 Win Points', 'Zero', 'A tie', '1 Win Point'], 'A partner who wasn\'t Disqualified is unaffected.'),
+          pick('ev4', 'GG6', 'Elimination Match. Your partner is Disqualified. What happens to you?', ['Your whole Alliance loses the Match', 'Nothing', 'You play the rest alone', 'You get a tie'], 'In Eliminations the entire Alliance is Disqualified.'),
+          match('ev5', 'GG2', 'GG6', 'GG7', 'GG8') ] },
+        { id: 'event-2', title: 'Rankings and picks', rules: ['T13', 'T15', 'T16'], questions: [
+          pick('ev6', 'T13', 'Two Teams have the same average Win Points. What is checked next?', ['Average Autonomous Points', 'Highest Match score', 'Skills score', 'Who won head to head'], 'Then average Strength of Schedule Points, then Match scores.'),
+          pick('ev7', 'T15', 'Nobody from your Team goes to Alliance Selection. What happens?', ['You can\'t take part in it', 'You are placed at random', 'Your coach can stand in', 'You pick last'], 'A Team that doesn\'t report in is ineligible.'),
+          call('ev8', 'T15', 'violation', 'During Alliance Selection, your representative texts your scouts for advice.', 'No electronic communication is allowed. Bring a written list.'),
+          pick('ev9', 'T16', 'You turn down the 3rd captain. Can the 5th captain pick you?', ['No. Nobody can pick you now', 'Yes', 'Only if the 3rd agrees', 'Only in the second round'], 'Declining once ends your chance to be picked.'),
+          pick('ev10', 'T16', 'You turned down an invite. Can you still play in Eliminations?', ['Yes, as a captain if you rank high enough', 'No', 'Yes, as an alternate', 'Only if a Team drops out'], 'You can still be an Alliance Captain.') ] },
+        { id: 'event-3', title: 'Time-outs and ties', rules: ['GG7', 'T19'], questions: [
+          pick('ev11', 'GG7', 'When can you ask for your Time-out?', ['Between Elimination Matches', 'During a Match', 'In Qualifications', 'After you are eliminated'], 'It is one per Alliance and it is used before your own next Match.'),
+          pick('ev12', 'GG7', 'How long is a Time-out?', ['3 minutes', '5 minutes', '1 minute', '10 minutes'], 'It can end early only if both Alliances and the Head Referee agree.'),
+          gap('ev13', 'GG7', 'An Alliance’s Time-out request should never be ___ if the Alliance legitimately needs extra time.', ['denied', 'shortened', 'announced', 'delayed'], 'A good line to know if someone says no.'),
+          pick('ev14', 'T19', 'A "Best of 1" quarterfinal ties twice. Who moves on?', ['The higher seed', 'The Alliance with more Autonomous Points', 'Nobody. You keep playing', 'A coin flip decides'], 'Two ties outside the finals, or three in the finals.'),
+          pick('ev15', 'T19', 'In a "Best of 3" round you have 1 win, they have 0, and two Matches tied. What happens?', ['You are declared the winner', 'You play again', 'The higher seed wins', 'The higher total score wins'], 'After two ties, the Alliance with the one win takes it.') ] } ] },
+
+      { title: 'Robot Skills', art: 'skills', blurb: 'One Robot, no opponents, and a few different rules.', lessons: [
+        { id: 'skills-1', title: 'How Skills is different', rules: ['RSC1', 'RSC2'], questions: [
+          call('sk1', 'RSC1', 'legal', 'In a Skills Match, your Robot knocks a Pin out of the Field.', 'It isn\'t a Violation in Skills, but you don\'t get the Pin back.'),
+          pick('sk2', 'RSC1', 'You got a Minor in Skills. Does it count toward your repeat Violations?', ['No. It affects only that Match', 'Yes', 'Only in Eliminations', 'Only if you got it twice'], 'For GG, SG and RSC rules, it stays with that Match.'),
+          pick('sk3', 'RSC2', 'When can you load objects in a Skills Match?', ['At any time, through red Loaders', 'Only in the last minute', 'At any time, through any Loader', 'Never'], 'Both red Loaders are fine. Blue ones aren\'t.'),
+          pick('sk4', 'RSC2', 'Where do you start and stand in Skills?', ['Red side', 'Blue side', 'Either side', 'Wherever your last Match was'], 'Start next to the red Alliance Station and stay in it.'),
+          gap('sk5', 'RSC2', 'Robots may move ___ about the Field after the start of the Match.', ['freely', 'slowly', 'once', 'carefully'], 'There is no Autonomous Line to worry about.') ] },
+        { id: 'skills-2', title: 'Skills points', rules: ['RSC3', 'RSC5'], questions: [
+          pick('sk6', 'RSC3', 'In Skills, you Place a red Pin Half in a blue Quadrant. What is it worth?', ['Nothing', '5 points', '10 points', '8 points'], 'Red halves score only in red Quadrants or the Midfield.'),
+          pick('sk7', 'RSC3', 'What is an Owned yellow Pin Half worth in Skills?', ['10 points', '5 points', '8 points', '15 points'], 'Red and blue halves are worth 5 each.'),
+          pick('sk8', 'RSC3', 'How do you Own yellow halves on the Midfield Goal in Skills?', ['End the Match with your Robot in the Midfield', 'Set every Toggle', 'Place them first', 'Record a Stop Time'], 'Ending there also earns 8 points.'),
+          pick('sk9', 'RSC5', 'You want a Stop Time but didn\'t say so before the Match. What is recorded?', ['0', 'The real time', 'The time from your last run', 'A Minor Violation'], 'You have to opt in before every Match.'),
+          pick('sk10', 'RSC5', 'What does a Stop Time do?', ['Breaks ties in Skills rankings', 'Adds points', 'Gives you another run', 'Cancels a Violation'], 'It doesn\'t change your score for the Match.') ] } ] },
+
+      { title: 'Disconnects', art: 'link', blurb: 'What you can do when a Robot drops out, and how to stop it.', lessons: [
+        { id: 'dc-1', title: 'Your Robot stops responding', rules: ['GG4', 'GG11', 'GG5'], questions: [
+          pick('dc1', 'GG5', 'Only your Robot disconnected, and you lost. Can you get a replay for that?', ['No. One Robot isn\'t enough', 'Yes, always', 'Yes, if you show the Brain log', 'Yes, in Eliminations'], 'The note says issues with a single Robot aren\'t grounds for a replay.'),
+          pick('dc2', 'GG5', 'Field control dropped Robots on both Alliances, and it changed the result. What can you point to?', ['It is a listed example of a Field fault', 'Nothing. Replays are banned', 'The [[GG17]] 3-count', 'Your Robot Skills score'], 'Clause a.v lists "Field control disconnecting or Disabling multiple Robots".'),
+          call('dc3', 'GG4', 'legal', 'Driver control. Your Robot never moved all Match, so you reach in and turn it on.', 'It hasn\'t moved, and turning it on is one of the listed reasons.'),
+          call('dc4', 'GG4', 'violation', 'Your Robot drove for 30 seconds, then died. You reach in and plug the battery back in.', 'Once it has moved during the Match, you can\'t touch it.'),
+          pick('dc5', 'GG4', 'Your Robot never moved by itself, but an opponent pushed it. Can you still reach in to restart it?', ['Yes. Being pushed doesn\'t count against you', 'No. It moved', 'Only in Autonomous', 'Only if the opponent agrees'], 'Clause d says movement from an external force shouldn\'t stop you.'),
+          pick('dc6', 'GG11', 'Mid-Match, you want to replug your Controller cable to fix a disconnect. What makes that okay?', ['Event staff are there and helping', 'You do it in under 5 seconds', 'Your partner agrees', 'It is the last 10 seconds'], 'Violation Note 1 needs an Event Partner or technical staff present and assisting.'),
+          call('dc7', 'GG12', 'violation', 'Your Robot freezes in Autonomous, so you unplug and replug the field cable.', 'Interfering with the Field connection is listed as an interaction, and none are allowed in Autonomous.') ] },
+        { id: 'dc-2', title: 'Stop it happening', rules: ['R14', 'R13', 'R7'], questions: [
+          pick('dc8', 'R14', 'Your radio is buried behind steel plates. Will that fail inspection?', ['No, but you may lose connection', 'Yes, automatically', 'Yes, unless you use Bluetooth', 'No, and it makes no difference'], '[[R14]] won\'t stop you passing, but it warns about communication issues.'),
+          call('dc9', 'R13', 'violation', 'You leave your Robot on Bluetooth for a Qualification Match.', 'Head-to-Head Matches must use VEXnet.'),
+          call('dc10', 'R13', 'legal', 'You use Bluetooth in a Robot Skills Match.', 'Bluetooth is allowed in the pits, on practice Fields and in Skills.'),
+          call('dc11', 'R7', 'violation', 'To reach your power button or battery cable, someone has to tip the Robot on its side.', 'At least one of them must be reachable without moving or lifting the Robot.'),
+          match('dc12', 'R14', 'R13', 'R7', 'GG11') ] },
+        { id: 'dc-3', title: 'Power and firmware', rules: ['R12', 'R8'], questions: [
+          call('dc13', 'R12', 'legal', 'Your Controller battery is low, so you plug a power bank into it during the Match.', 'Clause d.i allows it if it is connected safely.'),
+          call('dc14', 'R12', 'violation', 'You add a second V5 battery to the Robot so it lasts longer.', 'Robots may use one V5 Robot Battery.'),
+          pick('dc15', 'R8', 'Your VEXos version ends in "b". Can you compete with it?', ['No. That is beta firmware', 'Yes', 'Only in Skills', 'Only if it is the newest'], 'Beta firmware isn\'t legal in competition.'),
+          pick('dc16', 'R8', 'The minimum VEXos version goes up today. How long do you usually have to update?', ['7 days', '1 day', '30 days', 'Until Worlds'], 'One week, unless VEX says the update is critical.') ] } ] }
     ],
 
     talk: {

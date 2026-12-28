@@ -6,7 +6,7 @@
   const dayKey = t => { const d = new Date(t); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'); };
   const prevDay = t => { const d = new Date(t); d.setDate(d.getDate() - 1); return d.getTime(); };
 
-  function blank() { return { xp: 0, days: {}, done: {}, miss: {}, known: {}, best: 0 }; }
+  function blank() { return { xp: 0, days: {}, done: {}, miss: {}, known: {}, best: 0, at: 0, reset: 0 }; }
 
   function streak(state, now) {
     let t = now, n = 0;
@@ -45,16 +45,37 @@
     return xp;
   }
 
-  function search(rules, query) {
-    const q = query.trim().toLowerCase().replace(/[<>]/g, '');
-    if (!q) return rules;
-    const words = q.split(/\s+/);
-    return rules.map(r => {
-      const id = r.id.toLowerCase(), title = r.title.toLowerCase();
-      const all = [id, title, r.plain, ...r.quotes.map(x => x.text), ...(r.tags || []), ...(r.qa || []).map(x => 'q&a ' + x.id + ' ' + x.text)].join(' ').toLowerCase();
-      if (!words.every(w => all.includes(w))) return null;
-      return { r, s: (id === q ? 100 : 0) + (id.startsWith(q) ? 20 : 0) + words.filter(w => title.includes(w)).length * 5 };
-    }).filter(Boolean).sort((a, b) => b.s - a.s).map(x => x.r);
+  // "They pinned us" should find pinning: drop small words and common endings.
+  const SMALL = new Set('a an and are at be by did do for from got had has have he her his i in is it me my of off on or our out she so that the their them they to too us was we were with you your ref said says'.split(' '));
+  function terms(query) {
+    const all = query.toLowerCase().replace(/[^a-z0-9.&\s]/g, ' ').split(/\s+/).filter(Boolean), big = all.filter(w => !SMALL.has(w));
+    return (big.length ? big : all).map(w => w.length > 4 && !/\d/.test(w) ? w.replace(/(ing|ed|es|s)$/, '') : w);
+  }
+  // Items holding every word, best first. If none do, the ones holding the most words.
+  function rank(items, query, text, title) {
+    const q = terms(query), said = query.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!q.length) return items;
+    const got = items.map(r => {
+      const all = text(r).toLowerCase(), top = title(r).toLowerCase(), hits = q.filter(w => all.includes(w)).length;
+      return { r, hits, s: hits * 100 + q.filter(w => top.includes(w)).length * 5 + said.filter(w => (' ' + top + ' ').includes(' ' + w + ' ')).length + (r.id.toLowerCase() === q[0] ? 60 : r.id.toLowerCase().startsWith(q[0]) ? 20 : 0) };
+    }).filter(x => x.hits), most = Math.max(0, ...got.map(x => x.hits));
+    return got.filter(x => x.hits === most && (most === q.length || most > 1)).sort((a, b) => b.s - a.s).map(x => x.r);
+  }
+  const search = (rules, query) => rank(rules, query, r => [r.id, r.label, r.title, r.short, r.plain, ...r.quotes.map(x => x.text), ...(r.tags || []), ...(r.qa || []).map(x => 'q&a ' + x.id + ' ' + x.text)].join(' '), r => r.title + ' ' + (r.tags || []).join(' '));
+  const findCases = (cases, query) => rank(cases, query, c => [c.title, c.words, c.rule, c.say].join(' '), c => c.title);
+
+  // Combine progress from two devices. A later reset wins over everything saved before it.
+  function merge(a, b) {
+    const num = v => Math.max(0, +v || 0), ra = num(a.reset), rb = num(b.reset);
+    if (ra !== rb) return Object.assign(blank(), ra > rb ? a : b);
+    const most = k => { const o = {}; for (const s of [a, b]) for (const [i, v] of Object.entries(s[k] || {})) o[i] = Math.max(o[i] || 0, num(v)); return o; };
+    const known = {};
+    for (const s of [a, b]) for (const [i, v] of Object.entries(s.known || {})) {
+      const x = { level: Math.min(3, num(v.level)), day: String(v.day || '') }, o = known[i];
+      if (!o || x.level > o.level || (x.level === o.level && x.day > o.day)) known[i] = x;
+    }
+    const newer = num(a.at) >= num(b.at) ? a : b;
+    return { xp: Math.max(num(a.xp), num(b.xp)), best: Math.max(num(a.best), num(b.best)), days: most('days'), done: most('done'), known, miss: newer.miss || {}, at: Math.max(num(a.at), num(b.at)), reset: ra };
   }
 
   // The newest scheduled manual that is out (from the day after release) but not in the app yet.
@@ -100,6 +121,6 @@
     return (open.length ? open : rules).reduce((a, b) => lv(b) < lv(a) ? b : a);
   }
 
-  const api = { blank, streak, shuffle, mix, record, due, finish, search, overdue, chunk, family, askNumber, askName, drill, learnRule, ruleOfDay, dayKey, GAPS };
+  const api = { blank, streak, shuffle, mix, record, due, finish, search, findCases, merge, overdue, chunk, family, askNumber, askName, drill, learnRule, ruleOfDay, dayKey, GAPS };
   if (typeof module !== 'undefined') module.exports = api; else root.Engine = api;
 })(this);
