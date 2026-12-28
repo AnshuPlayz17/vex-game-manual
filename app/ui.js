@@ -187,7 +187,7 @@
     const u = Account.user(), off = !Account.on, up = mode === 'up';
     view.innerHTML = (u ? `<h1>Your account</h1><p class="lead">${esc(u.email)}</p><p class="note" id="saved" role="status">${esc(saved || 'Your progress saves to this account.')}</p><button class="btn alt" id="out">Log out</button>`
       : `<h1>${up ? 'Create an account' : 'Log in'}</h1><p class="lead">Keep your progress on every device. You can use the app without an account.</p>
-        ${off ? '<div class="notice"><b>Login isn\'t set up yet</b><p>Your progress is saved on this device for now. The setup steps are in the project\'s README.</p></div>' : ''}
+        ${off ? '<div class="notice"><b>Login is off in this copy</b><p>Your progress is saved on this device only.</p></div>' : ''}
         <form class="form"><fieldset${off ? ' disabled' : ''}>
           <label>Email<input name="email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" required></label>
           <label>Password<input name="password" type="password" autocomplete="${up ? 'new-password' : 'current-password'}" ${up ? 'minlength="8" ' : ''}required>${up ? '<small>At least 8 characters</small>' : ''}</label>
