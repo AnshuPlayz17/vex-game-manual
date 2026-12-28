@@ -8,12 +8,12 @@ var COURSE = (function () {
 
   return {
     units: [
-      { title: 'Goals and stacks', blurb: 'What you can touch, and what you can\'t knock down.', lessons: [
+      { title: 'Goals and stacks', art: 'stack', blurb: 'What you can touch, and what you can\'t knock down.', lessons: [
         { id: 'goals-1', title: 'Neutral Goals', rules: ['SG10'], questions: [
           call('g1', 'SG10', 'violation', 'You shove a blue Robot. It hits a stack on a neutral Goal and two Pins fall out.', 'Pushing an opponent into the stack is listed as an indirect removal.'),
           call('g2', 'SG10', 'legal', 'Your arm brushes a stack on a neutral Goal. It wobbles and nothing comes off.', '[[SG10]] is about removing Placed objects. Nothing was removed.'),
           gap('g3', 'SG10', 'Placed Scoring Objects may not be ___ from neutral Goals via direct or indirect interactions.', ['removed', 'touched', 'blocked', 'counted'], 'The key word is "removed". Contact alone isn\'t in this sentence.'),
-          pick('g4', 'SG10', 'Which Goals does [[SG10]] protect in that sentence?', ['Neutral Goals', 'Only the Midfield Goal', 'Your own Alliance Goals', 'Every Goal on the Field'], 'Opposing Alliance Goals have their own, stricter rule: [[SG9]].'),
+          pick('g4', 'SG10', 'Which Goals does [[SG10]] protect?', ['Neutral Goals', 'Only the Midfield Goal', 'Your own Alliance Goals', 'Every Goal on the Field'], 'Opposing Alliance Goals have their own, stricter rule: [[SG9]].'),
           call('g5', 'SG10', 'legal', 'You lift a Pin back off a Goal that is your own Alliance color.', 'The official Q&A (3249) says you may remove anything from your own Alliance Goals.'),
           call('g17', 'SG10', 'legal', 'You try to add a Pin to a neutral stack. Your claw is off, and only that Pin falls.', 'Q&A 3250 calls this an unsuccessful attempt, not a removal. Nothing that was already there came off.'),
           call('g18', 'SG10', 'violation', 'You are red. You accidentally topple 3 red Pins you Placed on a neutral Goal earlier.', 'Q&A 3232 says it doesn\'t matter whose Pins they were.') ] },
@@ -33,7 +33,7 @@ var COURSE = (function () {
           pick('g16', 'SG10', 'What happens to those Pin values after the check?', ['Nothing. They never change the real score', 'They come off your score', 'They go to your opponent', 'They carry into your next Match'], 'They are only used to test if the result would have changed.'),
           pick('g20', 'SG10', 'Elimination Match. You remove 1 Pin and your partner removes 2, separately. What is the total?', ['30 for the Alliance', '10 for you, 20 for your partner', '50 for the Alliance', '20 for the Alliance'], 'Eliminations pool the Alliance. In Qualifications it would be 10 and 20, checked separately (Q&A 3244).') ] } ] },
 
-      { title: 'Possession and size', blurb: 'How much you can carry, and how big you can get.', lessons: [
+      { title: 'Possession and size', art: 'size', blurb: 'How much you can carry, and how big you can get.', lessons: [
         { id: 'poss-1', title: 'One Pin, one Cup', rules: ['SG6', 'SG4'], questions: [
           call('p1', 'SG6', 'legal', 'Your Robot carries one Pin and one Cup together.', 'That is exactly the limit.'),
           call('p2', 'SG6', 'violation', 'Your Robot lifts two Pins off the floor and drives to a Goal with both.', 'More than one Pin is over the limit, and you kept playing.'),
@@ -48,7 +48,7 @@ var COURSE = (function () {
           pick('p9', 'SG2', 'Your arm swings outward while rising. What can a ref ask you to show?', ['That it stays within 24 by 24 the whole way', 'That it is under 18 inches at the top', 'That it takes under 3 seconds', 'That your partner agreed to it'], 'The rule warns that lifts can widen you as they move.'),
           match('p10', 'SG2', 'SG3', 'SG4', 'SG6') ] } ] },
 
-      { title: 'Autonomous', blurb: 'Where one small mistake costs the Bonus.', lessons: [
+      { title: 'Autonomous', art: 'auto', blurb: 'Where one small mistake costs the Bonus.', lessons: [
         { id: 'auto-1', title: 'The line', rules: ['SG7', 'SG8'], questions: [
           call('a1', 'SG7', 'legal', 'In Autonomous you take a Pin that started on the Autonomous Line.', 'Objects that start on the line aren\'t on either side. Both Alliances can use them.'),
           call('a2', 'SG7', 'violation', 'Your Robot drifts and a wheel rests on a tile on the other side of the line.', 'Touching foam tiles on the opposing side is banned, even by accident.'),
@@ -62,7 +62,7 @@ var COURSE = (function () {
           pick('a9', 'GG13', 'A ref wants to count your accidental Minor [[SG7]] in Autonomous as a repeat Violation. What helps you?', ['[[GG13]] Violation Note 1', '[[GG5]]', '[[SG8]] clause b', '[[T1]] clause b'], 'It says Minor SG Violations in Autonomous generally shouldn\'t count toward repeats. An intentional one can.'),
           match('a10', 'SG7', 'SG8', 'GG12', 'GG13') ] } ] },
 
-      { title: 'Defense and contact', blurb: 'Pins, tips, shoves, and who gets the call.', lessons: [
+      { title: 'Defense and contact', art: 'contact', blurb: 'Pins, tips, shoves, and who gets the call.', lessons: [
         { id: 'def-1', title: 'Holding', rules: ['GG17'], questions: [
           call('d1', 'GG17', 'legal', 'You pin an opponent against the Field Perimeter for a 2-count, then back off two feet.', 'Holding is legal up to a 3-count.'),
           call('d2', 'GG17', 'violation', 'You pin for a 3-count, back off, then pin the same Robot again 2 seconds later and stay there.', 'You must wait a 5-count. If you don\'t, the old count carries on from where it ended.'),
@@ -82,7 +82,7 @@ var COURSE = (function () {
           gap('d14', 'GG16', 'Actions that ___ an opposing Robot to break a rule are not permitted', ['cause', 'ask', 'allow', 'expect'], 'You have to show their action caused it. Your own driving error doesn\'t count.'),
           match('d15', 'GG14', 'GG15', 'GG16', 'GG17', 'GG18') ] } ] },
 
-      { title: 'Loading and Endgame', blurb: 'Loaders, protected zones, and the last 10 seconds.', lessons: [
+      { title: 'Loading and Endgame', art: 'load', blurb: 'Loaders, protected zones, and the last 10 seconds.', lessons: [
         { id: 'load-1', title: 'Load Zones', rules: ['SG11', 'SG13', 'GG4'], questions: [
           call('l1', 'SG13', 'legal', 'You drive through the opposing Load Zone to grab a loose Cup and leave at once.', 'Momentary entry is allowed, and retrieving an object is one of the examples.'),
           call('l2', 'SG13', 'violation', 'In driver control you bump an opponent who is halfway into their own Load Zone.', 'Being partially inside is enough to be protected.'),
@@ -100,7 +100,7 @@ var COURSE = (function () {
           pick('l8', 'SC6', 'One wheel is inside the Midfield when the Match ends. Does it count?', ['Yes. Partially in is enough', 'No. It must be fully in', 'Only if you touch the Goal', 'Only if your partner is in too'], 'The rule says "at least partially within".'),
           match('l9', 'SG11', 'SG12', 'SG13', 'SC6') ] } ] },
 
-      { title: 'Scores and rulings', blurb: 'What counts, and how to question a call.', lessons: [
+      { title: 'Scores and rulings', art: 'ref', blurb: 'What counts, and how to question a call.', lessons: [
         { id: 'score-1', title: 'Score disputes', rules: ['SC1', 'SC4', 'SC5'], questions: [
           pick('s1', 'SC4', 'The Match ends with your Robot still touching a red Toggle. What color is it?', ['Neutral', 'Red', 'Whatever the ref decides', 'The color it was before'], 'A Toggle touched by any Robot isn\'t set, so nobody Owns the yellow Pin Halves there.'),
           pick('s2', 'SC5', 'One red and one blue Robot end in the Midfield. Who Owns its yellow Pin Halves?', ['Nobody', 'Whoever got there first', 'Both Alliances', 'The Autonomous winner'], 'You need more Robots than the other Alliance. A tie scores nothing.'),

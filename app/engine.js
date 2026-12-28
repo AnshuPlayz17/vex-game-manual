@@ -6,7 +6,7 @@
   const dayKey = t => { const d = new Date(t); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'); };
   const prevDay = t => { const d = new Date(t); d.setDate(d.getDate() - 1); return d.getTime(); };
 
-  function blank() { return { xp: 0, days: {}, done: {}, miss: {} }; }
+  function blank() { return { xp: 0, days: {}, done: {}, miss: {}, known: {}, best: 0 }; }
 
   function streak(state, now) {
     let t = now, n = 0;
@@ -63,6 +63,43 @@
     return manual.schedule.filter(v => today > v.release && parseFloat(v.version) > parseFloat(manual.version)).pop() || null;
   }
 
-  const api = { blank, streak, shuffle, mix, record, due, finish, search, overdue, dayKey, GAPS };
+  // Split a quote into 3 to 6 phrases to put back in order.
+  function chunk(text) {
+    const w = text.split(/\s+/), n = Math.max(3, Math.min(6, Math.round(w.length / 4))), out = [];
+    for (let i = 0; i < n; i++) out.push(w.slice(Math.round(i * w.length / n), Math.round((i + 1) * w.length / n)).join(' '));
+    return out;
+  }
+
+  const family = id => id.replace(/\d+$/, '');
+  // Wrong answers come from the same rule family first, so the number itself has to be known.
+  function decoys(rule, rules, n, rnd) {
+    const rest = shuffle(rules.filter(r => r.id !== rule.id), rnd);
+    return [...rest.filter(r => family(r.id) === family(rule.id)), ...rest.filter(r => family(r.id) !== family(rule.id))].slice(0, n);
+  }
+  const askNumber = (rule, rules, rnd) => ({ id: 'num:' + rule.id, rule: rule.id, type: 'number', prompt: rule.plain, options: [rule, ...decoys(rule, rules, 3, rnd)].map(r => r.id), why: rule.title + '.' });
+  const askName = (rule, rules, rnd) => ({ id: 'name:' + rule.id, rule: rule.id, type: 'choice', prompt: 'What is [[' + rule.id + ']] about?', options: [rule, ...decoys(rule, rules, 3, rnd)].map(r => r.short), why: rule.plain });
+
+  // A lesson on one rule. It ends with recall; once you know the rule a little, it starts with recall too.
+  function drill(rule, rules, authored, level, rnd) {
+    const recall = k => ({ id: k + ':' + rule.id, rule: rule.id, type: 'recall' });
+    const order = { id: 'order:' + rule.id, rule: rule.id, type: 'order', quote: rule.quotes[0], parts: chunk(rule.quotes[0].text), why: 'That is the line to say to a ref, word for word.' };
+    return [...(level ? [recall('first')] : []), order, askNumber(rule, rules, rnd), ...shuffle(authored, rnd).slice(0, 3), askName(rule, rules, rnd), recall('last')];
+  }
+
+  // Three good drills on three different days means you know it. Cramming in one day counts once.
+  function learnRule(state, id, firstTry, total, now) {
+    const k = state.known[id] || { level: 0, day: '' }, today = dayKey(now);
+    if (firstTry / total >= 0.8 && k.day !== today) state.known[id] = { level: Math.min(3, k.level + 1), day: today };
+    return (state.known[id] || k).level;
+  }
+
+  // The least known rule you haven't already moved up today.
+  function ruleOfDay(state, rules, now) {
+    const lv = r => (state.known[r.id] || { level: 0 }).level, today = dayKey(now);
+    const open = rules.filter(r => (state.known[r.id] || {}).day !== today);
+    return (open.length ? open : rules).reduce((a, b) => lv(b) < lv(a) ? b : a);
+  }
+
+  const api = { blank, streak, shuffle, mix, record, due, finish, search, overdue, chunk, family, askNumber, askName, drill, learnRule, ruleOfDay, dayKey, GAPS };
   if (typeof module !== 'undefined') module.exports = api; else root.Engine = api;
 })(this);

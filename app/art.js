@@ -1,0 +1,22 @@
+// Small drawings of the field and game pieces, one for each unit. currentColor is the dark ink.
+var ART = (function () {
+  const R = 'var(--red)', B = 'var(--blue)', Y = 'var(--pin)', G = 'var(--cup)';
+  const at = (x, y, r, s) => `<g transform="translate(${x} ${y}) rotate(${r || 0})">${s}</g>`;
+  const pin = (x, y, a, b, r) => at(x, y, r, `<path d="M-6 0v-13a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5V0z" fill="${a}"/><path d="M-6 0v13a5 5 0 0 0 5 5h2a5 5 0 0 0 5-5V0z" fill="${b}"/>`);
+  const cup = (x, y) => at(x, y, 0, `<path d="M-14-11h28L10 0h-20z" fill="${G}" opacity=".55"/><path d="M-10 0h20l4 11h-28z" fill="${G}"/>`);
+  const goal = (x, y) => at(x, y, 0, '<path d="M-15 0h30l7 7v7h-44V7z" fill="currentColor"/>');
+  const bot = (x, y, c) => at(x, y, 0, `<rect x="-4" y="-30" width="8" height="24" rx="2" fill="currentColor"/><rect x="-19" y="-12" width="38" height="17" rx="5" fill="${c}"/><circle cx="-11" cy="7" r="6" fill="currentColor"/><circle cx="11" cy="7" r="6" fill="currentColor"/>`);
+  const line = (d, c, x) => `<path d="${d}" fill="none" stroke="${c || 'currentColor'}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" ${x || ''}/>`;
+  const art = {
+    stack: goal(48, 76) + pin(48, 66, Y, R) + cup(48, 46) + pin(48, 27, B, Y),
+    size: line('M12 28V12h16M68 12h16v16M84 68v16H68M28 84H12V68') + bot(48, 60, R) + pin(48, 27, Y, B),
+    auto: `<rect x="12" y="12" width="72" height="72" rx="10" fill="${G}" opacity=".35"/>` + line('M16 80L80 16')
+      + `<rect x="21" y="25" width="22" height="22" rx="5" fill="${R}"/><rect x="53" y="49" width="22" height="22" rx="5" fill="${B}"/>` + [30, 48, 66].map(n => `<circle cx="${n}" cy="${96 - n}" r="5" fill="${Y}"/>`).join(''),
+    contact: bot(24, 68, R) + bot(72, 68, B) + line('M48 44V32M38 47l-7-9M58 47l7-9'),
+    load: line('M12 84h72V12') + line('M38 84L84 38', R, 'stroke-dasharray="7 8"') + `<path d="M50 22l16-12 22 30-16 12z" fill="${G}" opacity=".6"/>` + pin(67, 31, Y, B, -36) + bot(32, 72, R),
+    ref: `<clipPath id="shirt"><path d="M34 16L10 30l9 18 9-4v40h40V44l9 4 9-18-24-14q-14 12-28 0z"/></clipPath><g clip-path="url(#shirt)"><path d="M8 8h80v80H8z" fill="#fff"/><path d="M12 8h7v80h-7zM26 8h7v80h-7zM40 8h7v80h-7zM54 8h7v80h-7zM68 8h7v80h-7zM82 8h7v80h-7z" fill="#17181a"/></g>`
+      + line('M34 16L10 30l9 18 9-4v40h40V44l9 4 9-18-24-14q-14 12-28 0z') + `<circle cx="50" cy="60" r="9" fill="${Y}" stroke="#17181a" stroke-width="3"/><path d="M50 51h17v7h-9" fill="${Y}" stroke="#17181a" stroke-width="3" stroke-linejoin="round"/>`
+  };
+  return n => `<svg class="art" viewBox="0 0 96 96" aria-hidden="true">${(art[n] || '').replace(/shirt/g, 'shirt' + ART.n++)}</svg>`;
+})();
+ART.n = 0;

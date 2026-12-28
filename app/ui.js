@@ -3,208 +3,322 @@
   const $ = s => document.querySelector(s);
   const view = $('#view'), top = $('#top'), tabs = $('#tabs');
   const ruleBy = Object.fromEntries(rules.map(r => [r.id, r]));
-  const lessons = units.flatMap(u => u.lessons);
-  const qBy = Object.fromEntries([...lessons.flatMap(l => l.questions), ...refs].map(q => [q.id, q]));
+  const lessons = units.flatMap(u => u.lessons.map(l => Object.assign(l, { art: u.art })));
+  const questions = lessons.flatMap(l => l.questions);
+  const qBy = Object.fromEntries([...questions, ...refs].map(q => [q.id, q]));
 
   const KEY = 'cite-it';
   let state = E.blank();
   try { state = Object.assign(state, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (_) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {} };
+  const now = () => Date.now();
+  const level = id => (state.known[id] || { level: 0 }).level;
+  const dueIds = () => E.due(state, now()).filter(id => qBy[id]);
 
+  /* ---------- text ---------- */
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const label = id => (ruleBy[id] || {}).label || `&lt;${esc(id)}&gt;`;
+  const label = id => esc((ruleBy[id] || {}).label || id);
   const tag = id => `<span class="tag">${label(id)}</span>`;
-  // In authored text, [[SG10]] becomes a rule tag.
+  // In authored text, [[SG10]] becomes a rule number.
   const rich = s => esc(s).replace(/\[\[(\w+)\]\]/g, (_, id) => ruleBy[id] ? `<a class="tag" href="#rule-${id}">${label(id)}</a>` : tag(id));
   const flat = s => esc(s).replace(/\[\[(\w+)\]\]/g, (_, id) => tag(id));
+  const many = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
   const ICON = {
-    learn: '<path d="M5 20c0-5 14-3 14-8S5 9 5 4"/><circle cx="5" cy="20" r="1.5"/>',
-    refs: '<path d="M4 5h16v11H10l-5 4v-4H4z"/>',
-    review: '<path d="M4 12a8 8 0 1 0 3-6M7 2v4h4"/>',
-    rules: '<path d="M5 4h14v16H5zM9 4v16M12 9h4M12 13h4"/>',
-    check: '<path d="M5 13l4 4L19 7"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', play: '<path d="M9 6l9 6-9 6z" fill="currentColor"/>'
+    learn: '<path d="M4 6.5C6.5 5 9.5 5 12 7v12c-2.500-2-5.500-2-8-.5zM20 6.500C17.500 5 14.500 5 12 7v12c2.500-2 5.500-2 8-.5z"/>',
+    drills: '<path d="M13 3L5 13.500h6L10 21l9-11h-6.500z"/>',
+    refs: '<path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-6l-5 4v-4H6a2 2 0 0 1-2-2z"/>',
+    rules: '<path d="M8 6h12M8 12h12M8 18h12M3.500 6h.01M3.500 12h.01M3.500 18h.01"/>',
+    check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', next: '<path d="M9 5l7 7-7 7"/>', back: '<path d="M15 5l-7 7 7 7"/>',
+    flag: '<path d="M6 21V4h12l-3 4.500L18 13H6"/>', flame: '<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2.500 1.500-4 2.500-5 .5 1.500 1.500 2 2 2C11 8 10.500 5.500 12 3z"/>',
+    clock: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.500 2M9.500 2.500h5"/>', redo: '<path d="M4 12a8 8 0 1 0 2.500-5.800M6 2.500v4h4"/>', search: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>', dice: '<path d="M4 7h4l8 10h4M4 17h4l2.500-3M13.500 10L16 7h4M18 4.500L20.500 7 18 9.500M18 14.500l2.500 2.500-2.500 2.500"/>'
   };
   const icon = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+  const bars = id => { const n = level(id); return `<span class="bars" role="img" aria-label="${n} of 3 days">${[1, 2, 3].map(i => `<i${i <= n ? ' class="on"' : ''}></i>`).join('')}</span>`; };
 
+  /* ---------- frame ---------- */
+  const TABS = [['learn', 'Learn'], ['drills', 'Drills'], ['refs', 'Ref talk'], ['rules', 'Rules']];
   function chrome(name) {
-    const inSession = name === 'play';
-    top.hidden = tabs.hidden = inSession;
-    if (inSession) return;
-    const s = E.streak(state, Date.now()), n = E.due(state, Date.now()).filter(id => qBy[id]).length;
-    top.innerHTML = `<a class="brand" href="#learn"><i class="stripes"></i>Cite It</a>
-      <span class="stat"><b>${s}</b> day streak</span><span class="stat"><b>${state.xp}</b> XP</span>`;
-    tabs.innerHTML = [['learn', 'Learn'], ['refs', 'Ref talk'], ['review', 'Review'], ['rules', 'Rules']].map(([k, t]) =>
-      `<a href="#${k}" ${k === name ? 'aria-current="page"' : ''}>${icon(k)}<span>${t}</span>${k === 'review' && n ? `<em aria-label="${n} due">${n}</em>` : ''}</a>`).join('');
+    document.body.classList.toggle('playing', name === 'play');
+    top.hidden = tabs.hidden = name === 'play';
+    if (name === 'play') return;
+    const s = E.streak(state, now()), n = dueIds().length, brand = '<a class="brand" href="#learn"><i class="stripes"></i>Cite It</a>';
+    top.innerHTML = `${brand}<span class="stat${s ? ' lit' : ''}">${icon('flame')}<b>${s}</b><span class="sr"> day streak</span></span><span class="stat"><b>${state.xp}</b> XP</span>`;
+    tabs.innerHTML = brand + TABS.map(([k, t]) =>
+      `<a href="#${k}"${k === name ? ' aria-current="page"' : ''}>${icon(k)}<span>${t}</span>${k === 'drills' && n ? `<em>${n}<span class="sr"> to review</span></em>` : ''}</a>`).join('');
   }
+  const row = (href, lead, title, sub, end) => `<li><a class="row" href="${href}">${lead}<span class="grow"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span>${end || icon('next')}</a></li>`;
+  const card = (href, ic, title, sub, end) => `<a class="card row" href="${href}"><span class="badge">${icon(ic)}</span><span class="grow"><b>${title}</b><small>${sub}</small></span>${end || icon('next')}</a>`;
 
-  /* ---------- pages ---------- */
-  function learn() {
-    const next = lessons.find(l => !(l.id in state.done));
-    view.innerHTML = units.map((u, i) => `
-      <section class="unit">
-        <div class="unit-head"><h2>${esc(u.title)}</h2><p>${esc(u.blurb)}</p></div>
-        <ol class="path">${u.lessons.map((l, j) => {
-          const d = state.done[l.id], cls = d != null ? 'done' : l === next ? 'next' : '';
-          return `<li style="--x:${[0, 1, 1.6, 1, 0, -1, -1.6, -1][(j + i * 2) % 8]}"><a class="node ${cls}" href="#lesson-${l.id}">
-            <span class="disc">${icon(d != null ? 'check' : 'play')}</span>
-            <span class="lbl"><b>${esc(l.title)}</b><small>${d != null ? `Best ${d}%` : l === next ? 'Start here' : l.rules.map(label).join(' ')}</small></span></a></li>`;
-        }).join('')}</ol>
-      </section>`).join('') + versionNote();
-  }
-
-  const versionNote = () => `<p class="note">Quotes are from manual version ${manual.version} (${manual.date}). A new version replaces it during the season, so check the <a href="${manual.url}">current manual</a> before an event. This is an unofficial study app with no connection to VEX Robotics or event organizers.</p>`;
   const day = iso => { const [y, m, d] = iso.split('-'); return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }); };
-  const lateNote = v => `<div class="upd late"><b>This app still uses manual ${manual.version}</b><p>Version ${v.version} was due out on ${day(v.release)}. Events use it from ${day(v.effective)}. Check the <a href="${manual.url}">current manual</a> before you quote a rule.</p></div>`;
-  const updated = r => r.changed ? `<div class="upd"><b>Changed in ${esc(r.changed)}</b><p>${rich(r.now)}</p></div>` : '';
+  const lateNote = v => `<div class="notice"><b>This app still uses manual ${manual.version}</b><p>Version ${v.version} was due out on ${day(v.release)}. Events use it from ${day(v.effective)}. Check the <a href="${manual.url}">current manual</a> before you quote a rule.</p></div>`;
+  const versionNote = () => `<p class="note">Quotes are from manual version ${manual.version} (${manual.date}). A new version replaces it during the season, so check the <a href="${manual.url}">current manual</a> before an event. This is an unofficial study app with no connection to VEX Robotics or event organizers.</p>`;
+
+  /* ---------- tabs ---------- */
+  function week() {
+    const d = new Date(), start = new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay());
+    return `<ol class="week" aria-label="This week">${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((n, i) => {
+      const on = state.days[E.dayKey(new Date(start.getFullYear(), start.getMonth(), start.getDate() + i))];
+      return `<li class="${on ? 'on' : ''}${i === d.getDay() ? ' today' : ''}"><span aria-hidden="true">${n[0]}</span><i>${on ? icon('check') : ''}</i><span class="sr">${n}: ${on ? 'practiced' : 'no practice'}</span></li>`;
+    }).join('')}</ol>`;
+  }
+
+  function learn() {
+    const next = lessons.find(l => !(l.id in state.done)), r = E.ruleOfDay(state, rules, now()), n = dueIds().length;
+    view.innerHTML = `<h1 class="sr">Learn</h1>
+      <a class="hero" href="${next ? '#lesson-' + next.id : '#play-mix'}"><span class="hero-text"><small>${next ? (Object.keys(state.done).length ? 'Up next' : 'Start here') : 'All lessons done'}</small>
+        <b>${esc(next ? next.title : 'Mixed practice')}</b><span>${next ? many(next.questions.length, 'question') : '10 random questions'}</span><span class="pill">${next ? 'Start lesson' : 'Start'}</span></span>${ART(next ? next.art : 'ref')}</a>
+      ${week()}
+      <div class="stack">${card('#drill-' + r.id, 'drills', `Today's rule: ${label(r.id)}`, esc(r.short), bars(r.id))}
+      ${n ? card('#play-review', 'redo', 'Review', many(n, 'question') + ' you missed') : ''}</div>
+      <div class="units">${units.map(u => {
+        const done = u.lessons.filter(l => l.id in state.done).length;
+        return `<section class="unit"><header>${ART(u.art)}<div><h2>${esc(u.title)}</h2><p>${esc(u.blurb)}</p></div><span class="count">${done}/${u.lessons.length}<span class="sr"> lessons done</span></span></header>
+        <ol class="path">${u.lessons.map(l => {
+          const d = state.done[l.id], cls = d != null ? 'done' : l === next ? 'next' : '';
+          return `<li><a class="node ${cls}" href="#lesson-${l.id}"><span class="dot">${d != null ? icon('check') : ''}</span><span class="grow"><b>${esc(l.title)}</b><small>${l.rules.map(label).join(', ')}</small></span>${d != null ? `<span class="score">${d}%</span>` : icon('next')}</a></li>`;
+        }).join('')}</ol></section>`;
+      }).join('')}</div>${versionNote()}`;
+  }
+
+  const GROUPS = [['SG', 'Game rules'], ['GG', 'General rules'], ['SC', 'Scoring'], ['T', 'Refs and appeals'], ['AppC', 'Violations']];
+  const grouped = draw => GROUPS.map(([f, t]) => {
+    const list = rules.filter(r => E.family(r.id) === f).sort((a, b) => a.id.slice(f.length) - b.id.slice(f.length));
+    return `<section><h2 class="group">${t}</h2>${draw(list)}</section>`;
+  }).join('');
+
+  function drillsPage() {
+    const due = dueIds().length, all = Object.keys(state.miss).filter(id => qBy[id]), cold = rules.filter(r => level(r.id) === 3).length;
+    const soon = all.length && !due ? new Date(Math.min(...all.map(id => state.miss[id].due))).toLocaleDateString('en-US', { weekday: 'long' }) : '';
+    view.innerHTML = `<h1>Drills</h1><p class="lead">Get rules to the top of your head.</p>
+      <div class="stack">${card('#speed', 'clock', 'Speed round', state.best ? `60 seconds. Your best is ${state.best}` : '60 seconds. Match rules to numbers')}
+      ${due ? card('#play-review', 'redo', 'Review', many(due, 'question') + ' you missed') : `<div class="card row plain"><span class="badge">${icon('redo')}</span><span class="grow"><b>Review</b><small>${soon ? `Nothing due. More on ${soon}` : 'Questions you miss come back here'}</small></span></div>`}
+      ${card('#play-mix', 'dice', 'Mixed practice', '10 random questions')}</div>
+      <div class="split"><h2>One rule at a time</h2><span class="count">${cold}/${rules.length} known</span></div>
+      <p>Pass a rule's lesson on three different days to fill its bars.</p>
+      ${grouped(list => `<div class="tiles">${list.map(r => `<a class="tile${level(r.id) === 3 ? ' cold' : ''}" href="#drill-${r.id}"><b>${r.label ? 'App. C' : r.id}</b><small>${esc(r.short)}</small>${bars(r.id)}</a>`).join('')}</div>`)}`;
+  }
 
   function refPage() {
     const t = COURSE.talk;
-    view.innerHTML = `<h1>Ref talk</h1><p class="lead">${rich(t.lead)}</p>
-      <div class="panel"><h2>Before you say anything</h2><ul class="list">${t.how.map(x => `<li>${rich(x)}</li>`).join('')}</ul></div>
-      <h2>Practice a call</h2><p>Sometimes the ref is right. Part of the skill is spotting that.</p>
-      <ul class="rows">${refs.map(q => `<li><a href="#ref-${q.id}"><span>${esc(q.title)}</span>${state.done[q.id] != null ? `<span class="ok">${icon('check')}</span>` : ''}</a></li>`).join('')}</ul>`;
-  }
-
-  function reviewPage() {
-    const now = Date.now(), all = Object.keys(state.miss).filter(id => qBy[id]), due = E.due(state, now).filter(id => qBy[id]);
-    const soon = all.length ? Math.min(...all.map(id => state.miss[id].due)) : 0;
-    view.innerHTML = `<h1>Review</h1>` + (due.length
-      ? `<p class="lead">${due.length === 1 ? '1 question you missed is' : due.length + ' questions you missed are'} ready to try again.</p><a class="btn" href="#play-review">Start review</a>`
-      : all.length ? `<p class="lead">Nothing is due. Your next review opens ${new Date(soon).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}.</p>`
-        : `<p class="lead">Questions you miss come back here, first right away, then after 1, 3 and 7 days. You haven't missed any yet.</p>`)
-      + `<h2>Mixed practice</h2><p>Ten random questions from every unit.</p><a class="btn alt" href="#play-mix">Start mixed practice</a>`;
+    view.innerHTML = `<h1>Ref talk</h1><p class="lead">Practice the conversation. Sometimes the ref is right, and spotting that is part of the skill.</p>
+      <ul class="list">${refs.map(q => { const d = state.done[q.id] != null; return row('#ref-' + q.id, '<i class="stripes"></i>', esc(q.title), '', d ? `<span class="tick">${icon('check')}<span class="sr">Done</span></span>` : ''); }).join('')}</ul>
+      <h2>Before you say anything</h2><p>${rich(t.lead)}</p><ol class="steps">${t.how.map(x => `<li><span>${rich(x)}</span></li>`).join('')}</ol>`;
   }
 
   function rulesPage() {
-    view.innerHTML = `<h1>Rules</h1>
-      <label class="search"><span class="sr">Search rules</span><input id="q" type="search" placeholder="SG10, pinning, entanglement" autocomplete="off" autocapitalize="off"></label>
-      <div id="hits"></div>${versionNote()}`;
+    view.innerHTML = `<h1>Rules</h1><label class="search">${icon('search')}<span class="sr">Search rules</span><input id="find" type="search" placeholder="Number or word, like pinning" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <div id="hits" aria-live="polite"></div>${versionNote()}`;
+    const list = rs => `<ul class="list">${rs.map(r => row('#rule-' + r.id, `<span class="num">${r.label ? 'App. C' : r.id}</span>`, esc(r.title), r.changed ? `Changed in ${esc(r.changed)}` : '')).join('')}</ul>`;
     const draw = () => {
-      const hits = E.search(rules, $('#q').value);
-      $('#hits').innerHTML = hits.length
-        ? `<ul class="rows">${hits.map(r => `<li><a href="#rule-${r.id}">${tag(r.id)}<span>${esc(r.title)}</span>${r.changed ? '<small class="chg">Changed</small>' : ''}</a></li>`).join('')}</ul>`
-        : `<p>No rule here matches that. Try a rule number or one plain word, or check the <a href="${esc(manual.url)}">full manual</a>.</p>`;
+      const q = $('#find').value, hits = E.search(rules, q);
+      $('#hits').innerHTML = !q.trim() ? grouped(list) : hits.length ? list(hits)
+        : `<div class="empty"><b>No match for "${esc(q)}"</b><p>Try a rule number or one plain word, or look in the <a href="${manual.url}">full manual</a>.</p></div>`;
     };
-    $('#q').oninput = draw; draw();
+    $('#find').oninput = draw; draw();
   }
 
-  const quotes = r => r.quotes.map(q => `<blockquote><p>${esc(q.text)}</p><cite>${label(r.id)}${q.part ? ', ' + esc(q.part) : ''}. Version ${manual.version}, p. ${esc(q.page)}</cite></blockquote>`).join('');
+  /* ---------- one rule ---------- */
+  const quote = (r, q, big) => `<blockquote${big ? ' class="big"' : ''}><p>${esc(q.text)}</p><cite>${label(r.id)}${q.part ? ', ' + esc(q.part) : ''}, page ${esc(q.page)}</cite></blockquote>`;
+  const changed = r => r.changed ? `<div class="notice"><b>Changed in ${esc(r.changed)}</b><p>${rich(r.now)}</p></div>` : '';
 
   function rulePage(id) {
     const r = ruleBy[id];
     if (!r) return location.replace('#rules');
-    view.innerHTML = `<a class="back" href="#rules">All rules</a>
-      <h1>${tag(r.id)} ${esc(r.title)}</h1><p class="lead">${rich(r.plain)}</p>
-      <h2>Quote it</h2>${quotes(r)}${updated(r)}
-      ${r.legal ? `<h2>What it doesn't ban</h2><ul class="list">${r.legal.map(x => `<li>${rich(x)}</li>`).join('')}</ul>` : ''}
+    const [first, ...rest] = r.quotes;
+    view.innerHTML = `<a class="back" href="#rules">${icon('back')}Rules</a>
+      <p class="huge">${label(r.id)}</p><h1>${esc(r.title)}</h1><p class="lead">${rich(r.plain)}</p>
+      ${quote(r, first, true)}
+      <a class="btn" href="#drill-${r.id}">Drill this rule</a>
+      ${changed(r)}
+      ${r.legal ? `<h2>What it doesn't ban</h2><ul class="ticks">${r.legal.map(x => `<li>${icon('check')}<span>${rich(x)}</span></li>`).join('')}</ul>` : ''}
       ${r.penalty ? `<h2>What it costs</h2><p>${rich(r.penalty)}</p>` : ''}
-      ${r.qa ? `<h2>Official Q&amp;A</h2><ul class="list">${r.qa.map(x => `<li><b>Q&amp;A ${x.id}.</b> ${rich(x.text)}</li>`).join('')}</ul>` : ''}
-      <p><a href="${manual.url}">Read the full rule in the manual</a></p>`;
+      ${rest.length ? `<h2>More lines to quote</h2>${rest.map(q => quote(r, q)).join('')}` : ''}
+      ${r.qa ? `<h2>Official Q&amp;A</h2><dl class="qa">${r.qa.map(x => `<dt>${x.id}</dt><dd>${rich(x.text)}</dd>`).join('')}</dl>` : ''}
+      <p class="note"><a href="${manual.url}">Read the full rule in the manual</a></p>`;
   }
 
   /* ---------- sessions ---------- */
-  function lessonIntro(id) {
+  let started = false; // true once leaving would lose answers
+  const shell = (share, home, body, foot) => `<div class="session"><div class="bar"><a class="quit" href="${home}" aria-label="Close">${icon('x')}</a>
+    <div class="meter" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(share * 100)}"><i style="transform:scaleX(${share})"></i></div></div>
+    <div id="q">${body}</div><div class="foot" id="foot">${foot || ''}</div></div>`;
+
+  // Rules are read one at a time, with the extra detail folded away.
+  function read(list, opt, begin) {
+    chrome('play');
+    let i = 0;
+    (function page() {
+      const r = ruleBy[list[i]], last = i === list.length - 1, [first, ...rest] = r.quotes;
+      view.innerHTML = shell(0, opt.home, `<p class="ask">${list.length > 1 ? `Rule ${i + 1} of ${list.length}` : 'Read this first'}</p><p class="huge">${label(r.id)}</p><h1>${esc(r.title)}</h1><p class="lead">${flat(r.plain)}</p>${quote(r, first, true)}
+        ${rest.length || r.changed ? `<details><summary>More about ${label(r.id)}${icon('next')}</summary>${rest.map(q => quote(r, q)).join('')}${changed(r)}</details>` : ''}`,
+        `<button class="btn" id="go">${last ? 'Start questions' : 'Next rule'}</button>${list.length > 1 && !last ? '<button class="btn quiet" id="skip">Skip to questions</button>' : ''}`);
+      $('#go').onclick = () => { if (last) begin(); else { i++; page(); } };
+      if ($('#skip')) $('#skip').onclick = begin;
+      settle();
+    })();
+  }
+  const settle = () => { scrollTo(0, 0); view.focus({ preventScroll: true }); };
+
+  function lesson(id) {
     const l = lessons.find(x => x.id === id);
     if (!l) return location.replace('#learn');
-    chrome('play');
-    view.innerHTML = `<div class="session"><div class="bar"><a class="quit" href="#learn" aria-label="Quit lesson">${icon('x')}</a></div>
-      <h1>${esc(l.title)}</h1><p class="lead">Read these first. The questions use this wording.</p>
-      ${l.rules.map(x => ruleBy[x]).map(r => `<article class="panel"><h2>${tag(r.id)} ${esc(r.title)}</h2><p>${flat(r.plain)}</p>${quotes(r)}${updated(r)}</article>`).join('')}</div>
-      <div class="foot"><div><button class="btn" id="go">Start questions</button></div></div>`;
-    $('#go').onclick = () => session(E.shuffle(l.questions), { lessonId: l.id, home: '#learn' });
+    const opt = { lessonId: l.id, home: '#learn', again: l.title };
+    read(l.rules, opt, () => session(E.shuffle(l.questions), opt));
+  }
+
+  function drillRule(id) {
+    const r = ruleBy[id];
+    if (!r) return location.replace('#drills');
+    const opt = { rule: id, home: '#drills' }, lv = level(id);
+    const begin = () => session(E.drill(r, rules, questions.filter(q => q.rule === id), lv), opt);
+    if (lv) begin(); else read([id], opt, begin);
   }
 
   function session(list, opt) {
     chrome('play');
     if (!list.length) return location.replace(opt.home);
-    const total = list.length, queue = list.map(q => ({ q, retry: false }));
+    const total = list.length, queue = list.map(q => ({ q, retry: false })), missed = [];
     let cleared = 0, firstTry = 0;
+    started = false;
 
     function next() {
       if (!queue.length) return end();
       const { q, retry } = queue.shift();
-      view.innerHTML = `<div class="session"><div class="bar"><a class="quit" href="${opt.home}" aria-label="Quit">${icon('x')}</a>
-        <div class="meter" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${cleared}"><i style="transform:scaleX(${cleared / total})"></i></div></div>
-        <div id="q">${retry ? '<p class="again">One you missed. Try again.</p>' : ''}</div></div><div class="foot" id="foot" aria-live="polite"></div>`;
-      scrollTo(0, 0);
-      (q.type === 'match' ? match : q.type === 'argue' ? argue : choice)(q, $('#q'), right => {
+      view.innerHTML = shell(cleared / total, opt.home, retry ? '<p class="ask again">You missed this one. Try again.</p>' : '');
+      const kind = { match, argue, recall, order, number }[q.type] || choice;
+      kind(q, $('#q'), right => {
+        started = true;
         if (right) { cleared++; if (!retry) firstTry++; }
-        else queue.push({ q, retry: true });
-        E.record(state, q, right, Date.now(), opt.review && !retry);
+        else { queue.push({ q, retry: true }); if (q.rule && !missed.includes(q.rule)) missed.push(q.rule); }
+        if (qBy[q.id]) E.record(state, q, right, now(), opt.review && !retry);
         save();
-        verdict(q, right);
+        if (q.type === 'recall') next(); else verdict(q, right);
       });
-      view.focus({ preventScroll: true });
+      settle();
     }
 
     function verdict(q, right) {
-      const r = ruleBy[q.rule], f = $('#foot');
+      const f = $('#foot');
+      $('.meter i').style.transform = `scaleX(${cleared / total})`;
       f.className = 'foot ' + (right ? 'good' : 'bad');
-      f.innerHTML = `<div><h2>${right ? 'Correct' : 'Not quite'}</h2><p>${flat(q.why)}</p>
-        ${r ? `<p class="cite">Cite ${tag(r.id)}, ${esc(r.title)}</p>` : ''}<button class="btn" id="go">Continue</button></div>`;
+      f.innerHTML = `<div role="status"><h2><span class="mark">${icon(right ? 'check' : 'x')}</span>${right ? 'Correct' : 'Not quite'}${ruleBy[q.rule] ? tag(q.rule) : ''}</h2><p>${flat(q.why)}</p></div><button class="btn" id="go">Continue</button>`;
       $('#go').onclick = next; $('#go').focus({ preventScroll: true });
-      // Leave room so the fixed footer never hides the last answer.
-      view.style.setProperty('--foot', f.offsetHeight + 'px');
+      if (q.type === 'argue') scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
     }
 
     function end() {
-      const xp = E.finish(state, opt.lessonId, firstTry, total, Date.now());
+      started = false;
+      const xp = E.finish(state, opt.lessonId, firstTry, total, now()), before = opt.rule && level(opt.rule);
+      const lv = opt.rule && E.learnRule(state, opt.rule, firstTry, total, now());
       save();
-      const s = E.streak(state, Date.now());
-      view.innerHTML = `<div class="session end"><i class="stripes big"></i><h1>${firstTry === total ? 'Clean run' : 'Done'}</h1>
-        <p class="lead">${firstTry} of ${total} right first time. You earned ${xp} XP and your streak is ${s} ${s === 1 ? 'day' : 'days'}.</p>
-        ${firstTry < total ? '<p>The ones you missed are waiting in Review.</p>' : ''}</div>
-        <div class="foot"><div><a class="btn" href="${opt.home}">Continue</a></div></div>`;
-      view.focus({ preventScroll: true });
+      const share = firstTry / total;
+      let head = share === 1 ? 'Clean run' : share >= .8 ? 'Nice work' : 'Finished', line = '';
+      if (opt.rule) {
+        head = lv === 3 ? `You know ${label(opt.rule)}` : head;
+        line = lv > before ? (lv === 3 ? 'That\'s three good days. Come back now and then to keep it.' : `Day ${lv} of 3. Do it again tomorrow so it sticks.`)
+          : share < .8 ? 'Get 80% right first time to fill a bar.' : lv === 3 ? 'Still sharp.' : 'You already filled today\'s bar. Come back tomorrow.';
+      } else if (missed.length) line = 'The questions you missed are waiting in Drills.';
+      finish({ head: esc(head).replace(/&lt;|&gt;/g, ''), line, share, center: `${firstTry}<small>of ${total}</small>`, note: 'right first time', xp, extra: opt.rule ? `<div class="bars-big">${bars(opt.rule)}</div>` : '', missed: missed.filter(m => m !== opt.rule), home: opt.home });
     }
     next();
   }
 
-  function pick(box, options, done) {
-    // Shared by single questions and each step of an argument.
-    box.innerHTML = options.map((o, i) => `<button class="opt" data-i="${i}"><kbd>${i + 1}</kbd><span>${flat(o.text)}</span></button>`).join('');
-    const bs = [...box.children];
-    bs.forEach((b, i) => b.onclick = () => {
-      bs.forEach((x, j) => { x.disabled = true; if (options[j].right) x.classList.add('right'); });
-      if (!options[i].right) b.classList.add('wrong');
-      done(options[i].right, options[i]);
-    });
+  function finish(o) {
+    const s = E.streak(state, now());
+    view.innerHTML = `<div class="session end"><div id="q"><div class="ring" style="--p:${o.share}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle class="fill" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="${o.share * 100} 100"/></svg><b>${o.center}</b></div>
+      <p class="ask">${o.note}</p><h1>${o.head}</h1><p class="lead">${o.line}</p>${o.extra || ''}
+      <p class="gains"><span><b>+${o.xp}</b> XP</span><span><b>${s}</b> day streak</span></p>
+      ${o.missed.length ? `<section class="again-list"><h2 class="group">Worth a drill</h2><ul class="list">${o.missed.slice(0, 3).map(id => row('#drill-' + id, `<span class="num">${ruleBy[id].label ? 'App. C' : id}</span>`, esc(ruleBy[id].short))).join('')}</ul></section>` : ''}</div>
+      <div class="foot"><a class="btn" href="${o.home}">Done</a></div></div>`;
+    settle();
   }
 
+  /* ---------- question types ---------- */
+  function pick(box, options, done, draw) {
+    box.innerHTML = options.map((o, i) => `<button class="opt" data-i="${i}">${draw ? draw(o, i) : `<span>${flat(o.text)}</span>`}</button>`).join('');
+    const bs = [...box.children];
+    bs.forEach((b, i) => b.onclick = () => {
+      bs.forEach((x, j) => { x.disabled = true; if (options[j].right) mark(x, 'right'); });
+      if (!options[i].right) mark(b, 'wrong');
+      done(options[i].right);
+    });
+  }
+  const mark = (b, c) => { b.classList.add(c); b.insertAdjacentHTML('beforeend', `<em>${icon(c === 'right' ? 'check' : 'x')}<span class="sr">${c === 'right' ? 'Right answer' : 'Your answer'}</span></em>`); };
+
   function choice(q, box, done) {
-    let opts, head;
     if (q.type === 'call') {
       const legal = q.answer === 'legal';
-      opts = [{ text: 'Legal', right: legal }, { text: 'Violation', right: !legal }];
-      head = `<p class="ask">What's the call?</p><h1 class="scene">${flat(q.prompt)}</h1>`;
-    } else {
-      opts = E.mix(q.options);
-      head = q.type === 'cloze'
-        ? `<p class="ask">Complete the rule ${q.hideRule ? '' : tag(q.rule)}</p><blockquote class="cloze"><p>${esc(q.text).replace('___', '<span class="gap"><span class="sr">blank</span></span>')}</p></blockquote>`
-        : `<h1 class="scene">${flat(q.prompt)}</h1>`;
+      box.insertAdjacentHTML('beforeend', `<p class="ask">What's the call?</p><h1 class="scene">${flat(q.prompt)}</h1><div class="opts call"></div>`);
+      return pick(box.querySelector('.opts'), [{ text: 'Legal', ic: 'check', right: legal }, { text: 'Violation', ic: 'flag', right: !legal }], done, o => `${icon(o.ic)}<span>${o.text}</span>`);
     }
-    box.insertAdjacentHTML('beforeend', head + `<div class="opts ${q.type}"></div>`);
-    pick(box.querySelector('.opts'), opts, (right) => {
+    const cloze = q.type === 'cloze';
+    box.insertAdjacentHTML('beforeend', (cloze
+      ? `<p class="ask">Fill the gap in ${label(q.rule)}</p><h1 class="scene cloze">${esc(q.text).replace('___', '<span class="gap"><span class="sr">blank</span></span>')}</h1>`
+      : `<h1 class="scene">${flat(q.prompt)}</h1>`) + `<div class="opts${cloze ? ' words' : ''}"></div>`);
+    pick(box.querySelector('.opts'), E.mix(q.options), right => {
       const g = box.querySelector('.gap'); if (g) { g.textContent = q.options[0]; g.classList.add('full'); }
       done(right);
     });
+  }
+
+  function number(q, box, done) {
+    box.insertAdjacentHTML('beforeend', `<p class="ask">Which rule is this?</p><h1 class="scene">${flat(q.prompt)}</h1><div class="opts numbers"></div>`);
+    pick(box.querySelector('.opts'), E.mix(q.options), done, o => `<span>${label(o.text)}</span>`);
+  }
+
+  // Say it, then check yourself.
+  function recall(q, box, done) {
+    const r = ruleBy[q.rule], f = $('#foot');
+    box.insertAdjacentHTML('beforeend', `<p class="ask">From memory</p><p class="huge">${label(r.id)}</p><h1 class="scene">Say what this rule covers and its key line, out loud or in your head.</h1><div class="answer" aria-live="polite"></div>`);
+    f.innerHTML = '<button class="btn" id="show">Show the rule</button>';
+    $('#show').onclick = () => {
+      box.querySelector('.answer').innerHTML = `<p class="lead">${flat(r.plain)}</p>${quote(r, r.quotes[0], true)}`;
+      f.innerHTML = '<div class="pair"><button class="btn alt" id="no">Not yet</button><button class="btn" id="go">I had it</button></div>';
+      $('#no').onclick = () => done(false); $('#go').onclick = () => done(true);
+      $('#go').focus({ preventScroll: true });
+    };
+  }
+
+  // Put the quote back together.
+  function order(q, box, done) {
+    const f = $('#foot'), bank = E.shuffle(q.parts.map((t, i) => i)); let line = [];
+    if (bank.every((v, i) => v === i)) bank.reverse();
+    box.insertAdjacentHTML('beforeend', `<p class="ask">Rebuild the line from ${label(q.rule)}</p><div class="build" aria-label="Your line" role="group"></div><div class="bank" aria-label="Phrases" role="group"></div>`);
+    const build = box.querySelector('.build'), pool = box.querySelector('.bank');
+    f.innerHTML = '<button class="btn" id="check" disabled>Check</button>';
+    pool.innerHTML = bank.map(i => `<button class="chip" data-i="${i}">${esc(q.parts[i])}</button>`).join('');
+    const draw = () => {
+      build.innerHTML = line.map(i => `<button class="chip" data-i="${i}">${esc(q.parts[i])}</button>`).join('') || '<span>Tap the phrases in order</span>';
+      pool.querySelectorAll('.chip').forEach(c => c.disabled = line.includes(+c.dataset.i));
+      $('#check').disabled = line.length < q.parts.length;
+    };
+    pool.onclick = e => { const c = e.target.closest('.chip'); if (c && !c.disabled) { line.push(+c.dataset.i); draw(); } };
+    build.onclick = e => { const c = e.target.closest('.chip'); if (c && !c.disabled) { line = line.filter(i => i !== +c.dataset.i); draw(); } };
+    $('#check').onclick = () => {
+      const right = line.every((v, i) => v === i);
+      build.querySelectorAll('.chip').forEach((c, i) => { c.disabled = true; c.classList.add(line[i] === i ? 'right' : 'wrong'); });
+      pool.innerHTML = right ? '' : quote(ruleBy[q.rule], q.quote);
+      done(right);
+    };
+    draw();
   }
 
   function match(q, box, done) {
     const ids = E.shuffle(q.rules), names = E.shuffle(q.rules);
     box.insertAdjacentHTML('beforeend', `<h1 class="scene">Match each number to its rule</h1><div class="match">
       <div>${ids.map(i => `<button class="opt" data-k="id" data-v="${i}">${label(i)}</button>`).join('')}</div>
-      <div>${names.map(i => `<button class="opt" data-k="name" data-v="${i}">${esc(ruleBy[i].short || ruleBy[i].title)}</button>`).join('')}</div></div>`);
+      <div>${names.map(i => `<button class="opt" data-k="name" data-v="${i}">${esc(ruleBy[i].short)}</button>`).join('')}</div></div>`);
     let sel = null, left = q.rules.length, slips = 0;
+    const hold = (b, on) => { b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); };
     box.querySelectorAll('.match .opt').forEach(b => b.onclick = () => {
       if (!sel || sel.dataset.k === b.dataset.k) {
-        if (sel) { sel.classList.remove('sel'); sel.setAttribute('aria-pressed', 'false'); }
+        if (sel) hold(sel, false);
         sel = sel === b ? null : b;
-        if (sel) { sel.classList.add('sel'); sel.setAttribute('aria-pressed', 'true'); }
+        if (sel) hold(sel, true);
         return;
       }
-      const a = sel; sel = null; a.classList.remove('sel'); a.setAttribute('aria-pressed', 'false');
+      const a = sel; sel = null; hold(a, false);
       if (a.dataset.v === b.dataset.v) {
         [a, b].forEach(x => { x.disabled = true; x.classList.add('right'); });
         if (!--left) done(slips < 2);
@@ -216,50 +330,100 @@
   }
 
   function argue(q, box, done) {
-    box.insertAdjacentHTML('beforeend', `<p class="ask">${flat(q.scene)}</p>
-      <div class="talk"><div class="say ref"><i class="stripes" title="Head Referee"></i><p>${flat(q.ref)}</p></div></div>
-      <h1 class="scene step"></h1><div class="opts"></div>`);
+    const say = (who, t) => `<div class="say ${who}">${who === 'ref' ? '<i class="stripes"></i><span class="sr">Ref: </span>' : '<span class="sr">You: </span>'}<p>${flat(t)}</p></div>`;
+    box.insertAdjacentHTML('beforeend', `<p class="setting">${flat(q.scene)}</p><div class="talk" aria-live="polite">${say('ref', q.ref)}</div><h1 class="scene step"></h1><div class="opts"></div>`);
     const talk = box.querySelector('.talk'); let i = 0, clean = true;
     (function step() {
       const s = q.steps[i];
       box.querySelector('.step').textContent = s.prompt;
       pick(box.querySelector('.opts'), E.mix(s.options), right => {
+        started = true;
         if (!right) clean = false;
-        const last = i === q.steps.length - 1;
         setTimeout(() => {
           if (!box.isConnected) return;
-          if (s.say !== false) talk.insertAdjacentHTML('beforeend', `<div class="say you"><p>${flat(s.options[0])}</p></div>`);
-          if (s.reply) talk.insertAdjacentHTML('beforeend', `<div class="say ref"><i class="stripes"></i><p>${flat(s.reply)}</p></div>`);
-          if (last) { box.querySelector('.step').remove(); box.querySelector('.opts').remove(); done(clean); }
-          else { i++; step(); }
-        }, right ? 500 : 1800);
+          if (s.say !== false) talk.insertAdjacentHTML('beforeend', say('you', s.options[0]));
+          if (s.reply) talk.insertAdjacentHTML('beforeend', say('ref', s.reply));
+          if (i === q.steps.length - 1) { box.querySelector('.step').remove(); box.querySelector('.opts').remove(); done(clean); }
+          else { i++; step(); scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); }
+        }, right ? 600 : 1900);
       });
     })();
   }
 
+  /* ---------- speed round ---------- */
+  let clock = 0;
+  function speed() {
+    chrome('play');
+    const TIME = 60000;
+    view.innerHTML = shell(0, '#drills', `<div class="ready">${icon('clock')}<h1>Speed round</h1><p class="lead">You have 60 seconds. Pick the right rule as fast as you can.</p>${state.best ? `<p class="ask">Your best is ${state.best}</p>` : ''}</div>`, '<button class="btn" id="go">Start</button>');
+    $('#go').onclick = () => {
+      const until = now() + TIME, missed = []; let bag = [], score = 0, asked = 0, over = false;
+      started = true;
+      view.innerHTML = shell(1, '#drills', '').replace('</div></div>\n', '</div><b class="tally" aria-label="Score">0</b></div>\n').replace('aria-label="Progress"', 'aria-label="Time left"');
+      clock = setInterval(() => {
+        const left = Math.max(0, until - now());
+        $('.meter i').style.transform = `scaleX(${left / TIME})`;
+        if (!left) stop();
+      }, 200);
+      function stop() {
+        if (over) return; over = true; clearInterval(clock); started = false;
+        const record = score > state.best, xp = score;
+        state.best = Math.max(state.best, score); state.xp += xp;
+        if (score) { const k = E.dayKey(now()); state.days[k] = (state.days[k] || 0) + xp; }
+        save();
+        finish({ head: record ? 'New best' : 'Time\'s up', line: record ? `You got ${score} in 60 seconds.` : state.best ? `Your best is ${state.best}.` : 'Drill a few rules, then try again.', share: asked ? score / asked : 0, center: `${score}<small>right</small>`, note: `out of ${many(asked, 'answer')}`, xp, missed, home: '#drills' });
+      }
+      (function ask() {
+        if (over || !view.querySelector('.tally')) return;
+        if (!bag.length) bag = E.shuffle(rules);
+        const r = bag.pop(), q = Math.random() < .5 ? E.askNumber(r, rules) : E.askName(r, rules), box = $('#q');
+        box.innerHTML = '';
+        ({ number })[q.type] ? number(q, box, after) : choice(q, box, after);
+        function after(right) {
+          if (over) return;
+          asked++; if (right) score++; else if (!missed.includes(r.id)) missed.push(r.id);
+          $('.tally').textContent = score;
+          setTimeout(ask, right ? 250 : 1100);
+        }
+      })();
+      settle();
+    };
+    settle();
+  }
+
   /* ---------- router ---------- */
+
   function route() {
     const [, name, arg] = /^([a-z]*)-?(.*)$/.exec(location.hash.slice(1)) || [];
-    view.style.removeProperty('--foot');
-    if (name === 'lesson') lessonIntro(arg);
+    started = false; clearInterval(clock);
+    if (name === 'lesson') lesson(arg);
+    else if (name === 'drill') drillRule(arg);
+    else if (name === 'speed') speed();
     else if (name === 'ref') { const q = refs.find(x => x.id === arg); q ? session([q], { lessonId: q.id, home: '#refs' }) : location.replace('#refs'); }
     else if (name === 'play') arg === 'review'
-      ? session(E.due(state, Date.now()).map(id => qBy[id]).filter(Boolean).slice(0, 15), { review: true, home: '#review' })
-      : session(E.shuffle(lessons.flatMap(l => l.questions)).slice(0, 10), { home: '#review' });
+      ? session(dueIds().map(id => qBy[id]).slice(0, 15), { review: true, home: '#drills' })
+      : session(E.shuffle(questions).slice(0, 10), { home: '#drills' });
     else {
-      chrome(name === 'rule' ? 'rules' : name || 'learn');
-      ({ learn, refs: refPage, review: reviewPage, rules: rulesPage, rule: () => rulePage(arg) }[name] || learn)();
-      const late = E.overdue(manual, Date.now());
+      const tab = { rule: 'rules', review: 'drills' }[name] || (TABS.some(t => t[0] === name) ? name : 'learn');
+      chrome(tab);
+      if (name === 'rule') rulePage(arg); else ({ learn, drills: drillsPage, refs: refPage, rules: rulesPage })[tab]();
+      const late = E.overdue(manual, now());
       if (late) view.insertAdjacentHTML('afterbegin', lateNote(late));
     }
     scrollTo(0, 0);
   }
   addEventListener('hashchange', route);
+
+  const leave = $('#leave');
+  view.addEventListener('click', e => { if (started && e.target.closest('.quit')) { e.preventDefault(); leave.showModal(); } });
+  $('#stay').onclick = () => leave.close();
+  $('#exit').onclick = () => { leave.close(); location.hash = view.querySelector('.quit').getAttribute('href'); };
+
   addEventListener('keydown', e => {
-    if (e.target.matches('input') || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.matches('input') || e.metaKey || e.ctrlKey || e.altKey || leave.open) return;
     const b = document.querySelectorAll('.opts .opt:not(:disabled)')[+e.key - 1];
     if (b) b.click();
   });
   route();
-  if ('serviceWorker' in navigator && location.protocol.startsWith("http") && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http') && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

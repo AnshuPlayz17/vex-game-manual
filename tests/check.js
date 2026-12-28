@@ -36,6 +36,20 @@ assert(!s.miss.x, 'graduates');
 assert.equal(E.search(rules, 'sg10')[0].id, 'SG10'); assert.equal(E.search(rules, '<SG1')[0].id.slice(0, 3), 'SG1');
 assert.equal(E.search(rules, 'pinning')[0].id, 'GG17'); assert.equal(E.search(rules, 'zzz').length, 0);
 
+for (const r of rules) {
+  assert(r.short && r.plain && !/\[\[/.test(r.plain), r.id + ' plain text');
+  assert.equal(E.chunk(r.quotes[0].text).join(' '), r.quotes[0].text, r.id + ' chunks');
+  const own = qs.filter(x => x.rule === r.id && x.type !== 'argue'), d = E.drill(r, rules, own, 1);
+  assert(d.length >= 5 && d[0].type === 'recall' && d[d.length - 1].type === 'recall', r.id + ' drill');
+  d.filter(x => x.options).forEach(x => opts(x.options, x.id));
+  assert(d.find(x => x.type === 'number').options[0] === r.id);
+}
+const k = E.blank();
+assert.equal(E.ruleOfDay(k, rules, now).id, 'SG10');
+assert.equal(E.learnRule(k, 'SG10', 5, 6, now), 1); assert.equal(E.learnRule(k, 'SG10', 6, 6, now), 1, 'once a day');
+assert.notEqual(E.ruleOfDay(k, rules, now).id, 'SG10');
+assert.equal(E.learnRule(k, 'SG10', 1, 6, now + DAY), 1); assert.equal(E.learnRule(k, 'SG10', 6, 6, now + DAY), 2);
+
 const at = d => new Date(d + 'T12:00').getTime(), man = { version: '2.2', schedule: [{ version: '3.0', release: '2027-01-28' }, { version: '4.0', release: '2027-03-25' }] };
 assert.equal(E.overdue(man, at('2027-01-28')), null); assert.equal(E.overdue(man, at('2027-01-29')).version, '3.0');
 assert.equal(E.overdue(man, at('2027-04-01')).version, '4.0'); assert.equal(E.overdue({ ...man, version: '3.1' }, at('2027-02-10')), null);
