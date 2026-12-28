@@ -49,7 +49,7 @@ var Account = (function () {
 
   // Read the saved copy, combine it with this device, then write the result back.
   async function once() {
-    const doc = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/progress/${encodeURIComponent(user.uid)}`;
+    const doc = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/citeItProgress/${encodeURIComponent(user.uid)}`;
     const headers = { Authorization: 'Bearer ' + await fresh(), 'Content-Type': 'application/json' };
     let saved = null;
     try { saved = JSON.parse((await call(doc, { headers })).fields.data.stringValue); } catch (e) { if (e.status !== 404 && !(e instanceof SyntaxError) && !(e instanceof TypeError)) throw e; }
@@ -70,7 +70,7 @@ var Account = (function () {
     forgot: email => auth('sendOobCode', { requestType: 'PASSWORD_RESET', email }).catch(e => { if (e.code !== 'EMAIL_NOT_FOUND') throw e; }),
     async remove() {
       const t = await fresh(), uid = user.uid;
-      await call(`https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/progress/${encodeURIComponent(uid)}`, { method: 'DELETE', headers: { Authorization: 'Bearer ' + t } });
+      await call(`https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/citeItProgress/${encodeURIComponent(uid)}`, { method: 'DELETE', headers: { Authorization: 'Bearer ' + t } });
       await auth('delete', { idToken: t });
       leave();
     }

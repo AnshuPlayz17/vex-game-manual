@@ -19,7 +19,7 @@ To use it on your phone, turn on GitHub Pages (Settings, then Pages, then deploy
 
 Login uses [Firebase](https://console.firebase.google.com), which has a free plan. Until it is set up, progress stays on each device.
 
-1. Create a project. You can skip Google Analytics.
+1. Create a project, or use one you already have (read the next section first). You can skip Google Analytics.
 2. Open **Authentication**, choose **Get started**, and turn on **Email/Password**.
 3. Open **Firestore Database** and create a database in production mode. In its **Rules** tab, publish this:
 
@@ -27,7 +27,7 @@ Login uses [Firebase](https://console.firebase.google.com), which has a free pla
    rules_version = '2';
    service cloud.firestore {
      match /databases/{database}/documents {
-       match /progress/{uid} {
+       match /citeItProgress/{uid} {
          allow read, delete: if request.auth.uid == uid;
          allow create, update: if request.auth.uid == uid
            && request.resource.data.keys().hasOnly(['data'])
@@ -41,6 +41,12 @@ Login uses [Firebase](https://console.firebase.google.com), which has a free pla
 4. In **Project settings**, add a web app. Copy its `apiKey` and `projectId` into `app/config.js`.
 
 Both values are public by design. The rules above are what stop people from reading each other's progress, so don't skip them. Firebase stores each person's email address, and passwords never touch this repository.
+
+### Using a project you already have
+
+- **Don't replace its Firestore rules.** Copy only the `match /citeItProgress/{uid} { ... }` block, and paste it inside the existing `match /databases/{database}/documents { ... }`. Make sure no other rule there opens every collection, such as `match /{document=**}` with `allow read, write: if true`.
+- If it already has a Firestore database, keep it. Progress goes in its own `citeItProgress` collection.
+- Logins are shared with that project's other apps. Someone who deletes their account in Cite It loses their login there too.
 
 ## Which manual is this?
 
