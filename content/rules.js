@@ -3,7 +3,9 @@
 // `qa` holds official Q&A rulings printed in the manual, in our own words.
 var RULES = {
   manual: {
-    version: '2.2', date: 'December 3, 2026',
+    version: '2.2', date: 'December 3, 2026', effective: '2026-12-10',
+    // Scheduled releases (manual p. 17). The app warns when one has passed and `version` is still older.
+    schedule: [{ version: '3.0', release: '2027-01-28', effective: '2027-02-04' }, { version: '4.0', release: '2027-03-25', effective: '2027-04-01' }],
     url: 'https://manuals.vex.com/v5/override/v2.2/game/'
   },
   rules: [

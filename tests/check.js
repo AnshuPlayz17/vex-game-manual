@@ -36,6 +36,10 @@ assert(!s.miss.x, 'graduates');
 assert.equal(E.search(rules, 'sg10')[0].id, 'SG10'); assert.equal(E.search(rules, '<SG1')[0].id.slice(0, 3), 'SG1');
 assert.equal(E.search(rules, 'pinning')[0].id, 'GG17'); assert.equal(E.search(rules, 'zzz').length, 0);
 
+const at = d => new Date(d + 'T12:00').getTime(), man = { version: '2.2', schedule: [{ version: '3.0', release: '2027-01-28' }, { version: '4.0', release: '2027-03-25' }] };
+assert.equal(E.overdue(man, at('2027-01-28')), null); assert.equal(E.overdue(man, at('2027-01-29')).version, '3.0');
+assert.equal(E.overdue(man, at('2027-04-01')).version, '4.0'); assert.equal(E.overdue({ ...man, version: '3.1' }, at('2027-02-10')), null);
+
 if (process.argv[2]) {
   const norm = t => t.replace(/[“”]/g, '"').replace(/’/g, "'").replace(/[<>]/g, '').replace(/[\s-]+/g, '').toLowerCase();
   const pages = fs.readFileSync(process.argv[2], 'utf8').split('\f').map(p => norm(p

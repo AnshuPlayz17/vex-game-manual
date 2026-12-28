@@ -15,7 +15,7 @@
   const label = id => (ruleBy[id] || {}).label || `&lt;${esc(id)}&gt;`;
   const tag = id => `<span class="tag">${label(id)}</span>`;
   // In authored text, [[SG10]] becomes a rule tag.
-  const rich = s => esc(s).replace(/\[\[(\w+)\]\]/g, (_, id) => ruleBy[id] ? `<a class="tag" href="#rule/${id}">${label(id)}</a>` : tag(id));
+  const rich = s => esc(s).replace(/\[\[(\w+)\]\]/g, (_, id) => ruleBy[id] ? `<a class="tag" href="#rule-${id}">${label(id)}</a>` : tag(id));
   const flat = s => esc(s).replace(/\[\[(\w+)\]\]/g, (_, id) => tag(id));
 
   const ICON = {
@@ -46,7 +46,7 @@
         <div class="unit-head"><h2>${esc(u.title)}</h2><p>${esc(u.blurb)}</p></div>
         <ol class="path">${u.lessons.map((l, j) => {
           const d = state.done[l.id], cls = d != null ? 'done' : l === next ? 'next' : '';
-          return `<li style="--x:${[0, 1, 1.6, 1, 0, -1, -1.6, -1][(j + i * 2) % 8]}"><a class="node ${cls}" href="#lesson/${l.id}">
+          return `<li style="--x:${[0, 1, 1.6, 1, 0, -1, -1.6, -1][(j + i * 2) % 8]}"><a class="node ${cls}" href="#lesson-${l.id}">
             <span class="disc">${icon(d != null ? 'check' : 'play')}</span>
             <span class="lbl"><b>${esc(l.title)}</b><small>${d != null ? `Best ${d}%` : l === next ? 'Start here' : l.rules.map(label).join(' ')}</small></span></a></li>`;
         }).join('')}</ol>
@@ -54,6 +54,8 @@
   }
 
   const versionNote = () => `<p class="note">Quotes are from manual version ${manual.version} (${manual.date}). A new version replaces it during the season, so check the <a href="${manual.url}">current manual</a> before an event. This is an unofficial study app with no connection to VEX Robotics or event organizers.</p>`;
+  const day = iso => { const [y, m, d] = iso.split('-'); return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }); };
+  const lateNote = v => `<div class="upd late"><b>This app still uses manual ${manual.version}</b><p>Version ${v.version} was due out on ${day(v.release)}. Events use it from ${day(v.effective)}. Check the <a href="${manual.url}">current manual</a> before you quote a rule.</p></div>`;
   const updated = r => r.changed ? `<div class="upd"><b>Changed in ${esc(r.changed)}</b><p>${rich(r.now)}</p></div>` : '';
 
   function refPage() {
@@ -61,17 +63,17 @@
     view.innerHTML = `<h1>Ref talk</h1><p class="lead">${rich(t.lead)}</p>
       <div class="panel"><h2>Before you say anything</h2><ul class="list">${t.how.map(x => `<li>${rich(x)}</li>`).join('')}</ul></div>
       <h2>Practice a call</h2><p>Sometimes the ref is right. Part of the skill is spotting that.</p>
-      <ul class="rows">${refs.map(q => `<li><a href="#ref/${q.id}"><span>${esc(q.title)}</span>${state.done[q.id] != null ? `<span class="ok">${icon('check')}</span>` : ''}</a></li>`).join('')}</ul>`;
+      <ul class="rows">${refs.map(q => `<li><a href="#ref-${q.id}"><span>${esc(q.title)}</span>${state.done[q.id] != null ? `<span class="ok">${icon('check')}</span>` : ''}</a></li>`).join('')}</ul>`;
   }
 
   function reviewPage() {
     const now = Date.now(), all = Object.keys(state.miss).filter(id => qBy[id]), due = E.due(state, now).filter(id => qBy[id]);
     const soon = all.length ? Math.min(...all.map(id => state.miss[id].due)) : 0;
     view.innerHTML = `<h1>Review</h1>` + (due.length
-      ? `<p class="lead">${due.length === 1 ? '1 question you missed is' : due.length + ' questions you missed are'} ready to try again.</p><a class="btn" href="#play/review">Start review</a>`
+      ? `<p class="lead">${due.length === 1 ? '1 question you missed is' : due.length + ' questions you missed are'} ready to try again.</p><a class="btn" href="#play-review">Start review</a>`
       : all.length ? `<p class="lead">Nothing is due. Your next review opens ${new Date(soon).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}.</p>`
         : `<p class="lead">Questions you miss come back here, first right away, then after 1, 3 and 7 days. You haven't missed any yet.</p>`)
-      + `<h2>Mixed practice</h2><p>Ten random questions from every unit.</p><a class="btn alt" href="#play/mix">Start mixed practice</a>`;
+      + `<h2>Mixed practice</h2><p>Ten random questions from every unit.</p><a class="btn alt" href="#play-mix">Start mixed practice</a>`;
   }
 
   function rulesPage() {
@@ -81,7 +83,7 @@
     const draw = () => {
       const hits = E.search(rules, $('#q').value);
       $('#hits').innerHTML = hits.length
-        ? `<ul class="rows">${hits.map(r => `<li><a href="#rule/${r.id}">${tag(r.id)}<span>${esc(r.title)}</span>${r.changed ? '<small class="chg">Changed</small>' : ''}</a></li>`).join('')}</ul>`
+        ? `<ul class="rows">${hits.map(r => `<li><a href="#rule-${r.id}">${tag(r.id)}<span>${esc(r.title)}</span>${r.changed ? '<small class="chg">Changed</small>' : ''}</a></li>`).join('')}</ul>`
         : `<p>No rule here matches that. Try a rule number or one plain word, or check the <a href="${esc(manual.url)}">full manual</a>.</p>`;
     };
     $('#q').oninput = draw; draw();
@@ -237,7 +239,7 @@
 
   /* ---------- router ---------- */
   function route() {
-    const [name, arg] = (location.hash.slice(1) || 'learn').split('/');
+    const [, name, arg] = /^([a-z]*)-?(.*)$/.exec(location.hash.slice(1)) || [];
     view.style.removeProperty('--foot');
     if (name === 'lesson') lessonIntro(arg);
     else if (name === 'ref') { const q = refs.find(x => x.id === arg); q ? session([q], { lessonId: q.id, home: '#refs' }) : location.replace('#refs'); }
@@ -245,8 +247,10 @@
       ? session(E.due(state, Date.now()).map(id => qBy[id]).filter(Boolean).slice(0, 15), { review: true, home: '#review' })
       : session(E.shuffle(lessons.flatMap(l => l.questions)).slice(0, 10), { home: '#review' });
     else {
-      chrome(name === 'rule' ? 'rules' : name);
+      chrome(name === 'rule' ? 'rules' : name || 'learn');
       ({ learn, refs: refPage, review: reviewPage, rules: rulesPage, rule: () => rulePage(arg) }[name] || learn)();
+      const late = E.overdue(manual, Date.now());
+      if (late) view.insertAdjacentHTML('afterbegin', lateNote(late));
     }
     scrollTo(0, 0);
   }
@@ -257,5 +261,5 @@
     if (b) b.click();
   });
   route();
-  if ('serviceWorker' in navigator && location.protocol.startsWith("http") && isSecureContext) navigator.serviceWorker.register('sw.js');
+  if ('serviceWorker' in navigator && location.protocol.startsWith("http") && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

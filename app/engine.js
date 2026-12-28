@@ -57,6 +57,12 @@
     }).filter(Boolean).sort((a, b) => b.s - a.s).map(x => x.r);
   }
 
-  const api = { blank, streak, shuffle, mix, record, due, finish, search, dayKey, GAPS };
+  // The newest scheduled manual that is out (from the day after release) but not in the app yet.
+  function overdue(manual, now) {
+    const today = dayKey(now);
+    return manual.schedule.filter(v => today > v.release && parseFloat(v.version) > parseFloat(manual.version)).pop() || null;
+  }
+
+  const api = { blank, streak, shuffle, mix, record, due, finish, search, overdue, dayKey, GAPS };
   if (typeof module !== 'undefined') module.exports = api; else root.Engine = api;
 })(this);

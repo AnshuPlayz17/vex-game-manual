@@ -17,6 +17,10 @@ To use it on your phone, turn on GitHub Pages (Settings, then Pages, then deploy
 
 Every quote is word for word from manual **version 2.2** (December 3, 2026), with its page number. Rules marked **Changed** meant something different earlier in the season, so a ref or teammate may remember the old version. Version 3.0 is scheduled for January 28, 2027. Check the [current manual](https://manuals.vex.com/v5/override/v2.2/game/) before an event.
 
+## New manual versions
+
+The app knows the scheduled release dates. If a new version is out and this app hasn't been updated, it shows a warning. After updating the content, change `version`, `date`, `effective` and `schedule` at the top of `content/rules.js` to clear it.
+
 ## Updating the content
 
 Rules are in `content/rules.js` and lessons are in `content/course.js`. In a question, the first option is the right answer. After editing, run:
