@@ -87,4 +87,4 @@ blockquote { margin: 0 0 1rem; padding: .9rem 1.1rem; background: var(--bg); bor
 }
 .upd { border: 2px solid var(--hi-edge); border-radius: .75rem; padding: .9rem 1.1rem; margin-bottom: 1rem; } .upd p { margin: .25rem 0 0; }
 .chg { margin-left: auto; color: var(--dim); font-size: .85rem; font-weight: 600; }
-h1 .tag { display: table; margin-bottom: .5rem; }
+h1:not(.scene) .tag { display: table; margin-bottom: .5rem; }
