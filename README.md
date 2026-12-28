@@ -15,7 +15,7 @@ To use it on your phone, turn on GitHub Pages (Settings, then Pages, then deploy
 
 ## Which manual is this?
 
-Quotes are word for word from the official **version 1.1** PDF. The current manual is **2.2** (December 3, 2026). Rules marked **Updated** were revised after 1.1, and each has a short summary of the change. Those summaries come from search results for the 2.2 manual and its changelog, not a full read of it. Always check the [current manual](https://manuals.vex.com/v5/override/v2.2/game/) before you quote a rule at an event.
+Every quote is word for word from manual **version 2.2** (December 3, 2026), with its page number. Rules marked **Changed** meant something different earlier in the season, so a ref or teammate may remember the old version. Version 3.0 is scheduled for January 28, 2027. Check the [current manual](https://manuals.vex.com/v5/override/v2.2/game/) before an event.
 
 ## Updating the content
 
@@ -25,6 +25,6 @@ Rules are in `content/rules.js` and lessons are in `content/course.js`. In a que
 node tests/check.js
 ```
 
-Add the path to a `pdftotext -layout` copy of the version 1.1 PDF to also check every quote and page number.
+To also check every quote and page number, save the full manual as a PDF, run `pdftotext -layout` on it, and add the text file's path to the command.
 
 This is an unofficial study tool with no connection to VEX Robotics or event organizers. Quoted rules belong to their owners. The Archivo font is under the SIL Open Font License (`fonts/OFL.txt`).

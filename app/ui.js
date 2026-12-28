@@ -53,8 +53,8 @@
       </section>`).join('') + versionNote();
   }
 
-  const versionNote = () => `<p class="note">Quotes are from the version ${manual.quoteVersion} PDF (${manual.quoteDate}). The current manual is ${manual.currentVersion} (${manual.currentDate}). Rules marked Updated were revised after ${manual.quoteVersion}, and the rest haven't been checked word for word against ${manual.currentVersion}. Open the <a href="${manual.url}">current manual</a> before you quote a rule at an event. This is an unofficial study app with no connection to VEX Robotics or event organizers.</p>`;
-  const updated = r => r.changed ? `<div class="upd"><b>Updated in ${esc(r.changed)}</b><p>${flat(r.now)}</p></div>` : '';
+  const versionNote = () => `<p class="note">Quotes are from manual version ${manual.version} (${manual.date}). A new version replaces it during the season, so check the <a href="${manual.url}">current manual</a> before an event. This is an unofficial study app with no connection to VEX Robotics or event organizers.</p>`;
+  const updated = r => r.changed ? `<div class="upd"><b>Changed in ${esc(r.changed)}</b><p>${rich(r.now)}</p></div>` : '';
 
   function refPage() {
     const t = COURSE.talk;
@@ -81,23 +81,24 @@
     const draw = () => {
       const hits = E.search(rules, $('#q').value);
       $('#hits').innerHTML = hits.length
-        ? `<ul class="rows">${hits.map(r => `<li><a href="#rule/${r.id}">${tag(r.id)}<span>${esc(r.title)}</span>${r.changed ? '<small class="chg">Updated</small>' : ''}</a></li>`).join('')}</ul>`
+        ? `<ul class="rows">${hits.map(r => `<li><a href="#rule/${r.id}">${tag(r.id)}<span>${esc(r.title)}</span>${r.changed ? '<small class="chg">Changed</small>' : ''}</a></li>`).join('')}</ul>`
         : `<p>No rule here matches that. Try a rule number or one plain word, or check the <a href="${esc(manual.url)}">full manual</a>.</p>`;
     };
     $('#q').oninput = draw; draw();
   }
 
-  const quotes = r => r.quotes.map(q => `<blockquote><p>${esc(q.text)}</p><cite>${label(r.id)}${q.part ? ', ' + esc(q.part) : ''}. Version ${manual.quoteVersion} PDF, p. ${esc(q.page)}</cite></blockquote>`).join('');
+  const quotes = r => r.quotes.map(q => `<blockquote><p>${esc(q.text)}</p><cite>${label(r.id)}${q.part ? ', ' + esc(q.part) : ''}. Version ${manual.version}, p. ${esc(q.page)}</cite></blockquote>`).join('');
 
   function rulePage(id) {
     const r = ruleBy[id];
     if (!r) return location.replace('#rules');
     view.innerHTML = `<a class="back" href="#rules">All rules</a>
       <h1>${tag(r.id)} ${esc(r.title)}</h1><p class="lead">${rich(r.plain)}</p>
-      ${updated(r)}<h2>Quote it</h2>${quotes(r)}
+      <h2>Quote it</h2>${quotes(r)}${updated(r)}
       ${r.legal ? `<h2>What it doesn't ban</h2><ul class="list">${r.legal.map(x => `<li>${rich(x)}</li>`).join('')}</ul>` : ''}
       ${r.penalty ? `<h2>What it costs</h2><p>${rich(r.penalty)}</p>` : ''}
-      <p><a href="${manual.url}">Read it in the current manual (${manual.currentVersion})</a></p>`;
+      ${r.qa ? `<h2>Official Q&amp;A</h2><ul class="list">${r.qa.map(x => `<li><b>Q&amp;A ${x.id}.</b> ${rich(x.text)}</li>`).join('')}</ul>` : ''}
+      <p><a href="${manual.url}">Read the full rule in the manual</a></p>`;
   }
 
   /* ---------- sessions ---------- */

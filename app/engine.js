@@ -51,7 +51,7 @@
     const words = q.split(/\s+/);
     return rules.map(r => {
       const id = r.id.toLowerCase(), title = r.title.toLowerCase();
-      const all = [id, title, r.plain, ...r.quotes.map(x => x.text), ...(r.tags || [])].join(' ').toLowerCase();
+      const all = [id, title, r.plain, ...r.quotes.map(x => x.text), ...(r.tags || []), ...(r.qa || []).map(x => 'q&a ' + x.id + ' ' + x.text)].join(' ').toLowerCase();
       if (!words.every(w => all.includes(w))) return null;
       return { r, s: (id === q ? 100 : 0) + (id.startsWith(q) ? 20 : 0) + words.filter(w => title.includes(w)).length * 5 };
     }).filter(Boolean).sort((a, b) => b.s - a.s).map(x => x.r);

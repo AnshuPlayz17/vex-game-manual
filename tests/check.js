@@ -37,15 +37,14 @@ assert.equal(E.search(rules, 'sg10')[0].id, 'SG10'); assert.equal(E.search(rules
 assert.equal(E.search(rules, 'pinning')[0].id, 'GG17'); assert.equal(E.search(rules, 'zzz').length, 0);
 
 if (process.argv[2]) {
-  const norm = t => t.replace(/[“”]/g, '"').replace(/[’]/g, "'").replace(/-\s+/g, '').replace(/[\s-]+/g, '').toLowerCase();
-  const pages = fs.readFileSync(process.argv[2], 'utf8')
-    .replace(/^ *(O|bs|ol|et|e) *$/gm, '') // letters of the PDF's diagonal watermark
-    .split('\f').map(norm);
+  const norm = t => t.replace(/[“”]/g, '"').replace(/’/g, "'").replace(/[<>]/g, '').replace(/[\s-]+/g, '').toLowerCase();
+  const pages = fs.readFileSync(process.argv[2], 'utf8').split('\f').map(p => norm(p
+    .replace(/^.*VEX V5 Robotics Competition Override - Game Manual *$/m, '').replace(/^.*Copyright 2026, Innovation First.*$/m, '')));
   let bad = 0;
   for (const r of rules) for (const x of r.quotes) {
-    const idx = typeof x.page === 'number' ? x.page + 9 : null; // printed page -> PDF page index
-    const at = pages.map((p, i) => p.includes(norm(x.text)) ? i : -1).filter(i => i >= 0);
-    if (!at.length || (idx != null && !at.includes(idx))) { bad++; console.log('QUOTE', r.id, 'p.' + x.page, 'found on', at.map(i => i - 9), x.text.slice(0, 70)); }
+    // A quote belongs to the page it starts on and may run onto the next one.
+    const q = norm(x.text), at = pages.map((p, i) => { const k = (p + (pages[i + 1] || '')).indexOf(q); return k >= 0 && k < p.length ? i + 1 : 0; }).filter(Boolean);
+    if (!at.includes(x.page)) { bad++; console.log('QUOTE', r.id, 'p.' + x.page, 'found on', at, x.text.slice(0, 70)); }
   }
   assert.equal(bad, 0, bad + ' quotes do not match'); console.log('all quotes match the manual');
 }
