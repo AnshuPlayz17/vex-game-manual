@@ -1,0 +1,52 @@
+// Run: node tests/check.js [manual.txt]
+// Checks the content and the scoring logic. Given text extracted from the PDF, also checks every quote.
+const assert = require('assert'), fs = require('fs');
+const { rules } = require('../content/rules.js'), C = require('../content/course.js'), E = require('../app/engine.js');
+const ids = new Set(rules.map(r => r.id));
+assert.equal(ids.size, rules.length, 'duplicate rule id');
+const lessons = C.units.flatMap(u => u.lessons), qs = [...lessons.flatMap(l => l.questions), ...C.refs];
+assert.equal(new Set([...qs, ...lessons].map(q => q.id)).size, qs.length + lessons.length, 'duplicate question or lesson id');
+const refsIn = s => [...s.matchAll(/\[\[(\w+)\]\]/g)].forEach(m => assert(ids.has(m[1]), 'unknown rule ' + m[1]));
+refsIn(JSON.stringify([C, rules]));
+lessons.forEach(l => l.rules.forEach(r => assert(ids.has(r), l.id + ' ' + r)));
+const opts = (o, id) => { assert(o.length >= 2 && new Set(o).size === o.length, 'bad options ' + id); };
+for (const q of qs) {
+  assert(q.why, q.id);
+  if (q.type === 'match') { q.rules.forEach(r => assert(ids.has(r), q.id)); continue; }
+  assert(ids.has(q.rule), q.id + ' rule');
+  if (q.type === 'call') assert(['legal', 'violation'].includes(q.answer), q.id);
+  else if (q.type === 'argue') q.steps.forEach(s => opts(s.options, q.id));
+  else opts(q.options, q.id);
+  if (q.type === 'cloze') {
+    assert(q.text.includes('___'), q.id);
+    const full = q.text.replace('___', q.options[0]);
+    assert(rules.find(r => r.id === q.rule).quotes.some(x => x.text.includes(full)), q.id + ' is not a quote');
+  }
+}
+
+const DAY = 864e5, now = new Date(2026, 11, 28, 12).getTime(), s = E.blank(), q = { id: 'x' };
+assert.equal(E.finish(s, 'l', 5, 5, now - DAY), 20); assert.equal(E.streak(s, now), 1, 'streak survives until today ends');
+E.finish(s, 'l', 3, 5, now); assert.equal(E.streak(s, now), 2); assert.equal(s.done.l, 100, 'keeps best');
+assert.equal(E.streak(s, now + 2 * DAY), 0);
+E.record(s, q, false, now); assert.deepEqual(E.due(s, now), ['x']);
+E.record(s, q, true, now, false); assert.deepEqual(E.due(s, now), ['x'], 'only reviews move a question on');
+E.record(s, q, true, now, true); assert.deepEqual(E.due(s, now), []); assert.deepEqual(E.due(s, now + DAY), ['x']);
+for (let i = 0; i < 4; i++) E.record(s, q, true, now, true);
+assert(!s.miss.x, 'graduates');
+assert.equal(E.search(rules, 'sg10')[0].id, 'SG10'); assert.equal(E.search(rules, '<SG1')[0].id.slice(0, 3), 'SG1');
+assert.equal(E.search(rules, 'pinning')[0].id, 'GG17'); assert.equal(E.search(rules, 'zzz').length, 0);
+
+if (process.argv[2]) {
+  const norm = t => t.replace(/[“”]/g, '"').replace(/[’]/g, "'").replace(/-\s+/g, '').replace(/[\s-]+/g, '').toLowerCase();
+  const pages = fs.readFileSync(process.argv[2], 'utf8')
+    .replace(/^ *(O|bs|ol|et|e) *$/gm, '') // letters of the PDF's diagonal watermark
+    .split('\f').map(norm);
+  let bad = 0;
+  for (const r of rules) for (const x of r.quotes) {
+    const idx = typeof x.page === 'number' ? x.page + 9 : null; // printed page -> PDF page index
+    const at = pages.map((p, i) => p.includes(norm(x.text)) ? i : -1).filter(i => i >= 0);
+    if (!at.length || (idx != null && !at.includes(idx))) { bad++; console.log('QUOTE', r.id, 'p.' + x.page, 'found on', at.map(i => i - 9), x.text.slice(0, 70)); }
+  }
+  assert.equal(bad, 0, bad + ' quotes do not match'); console.log('all quotes match the manual');
+}
+console.log(`ok: ${rules.length} rules, ${lessons.length} lessons, ${qs.length} questions`);
